@@ -43,6 +43,13 @@ function MapController({ region, userCoords, followUser, recenterTick, onMapRead
 
   useEffect(() => {
     onMapReady(map);
+    const timer = setTimeout(() => map.invalidateSize(), 120);
+    const onResize = () => map.invalidateSize();
+    window.addEventListener('resize', onResize);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', onResize);
+    };
   }, [map, onMapReady]);
 
   useEffect(() => {
@@ -107,11 +114,12 @@ export default function CitizenMap({
   };
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full min-h-[240px] w-full">
       <MapContainer
         center={initialCenter}
         zoom={initialZoom}
         zoomControl={false}
+        style={{ height: '100%', width: '100%', minHeight: '240px' }}
         className="h-full w-full"
       >
         <TileLayer

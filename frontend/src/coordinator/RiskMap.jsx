@@ -37,6 +37,16 @@ function MapViewportSync({ region, userCoords, centerOnUserTick }) {
   const prevRef = useRef({ region, centerOnUserTick, didAutoSnapGps: false });
 
   useEffect(() => {
+    const timer = setTimeout(() => map.invalidateSize(), 120);
+    const onResize = () => map.invalidateSize();
+    window.addEventListener('resize', onResize);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [map]);
+
+  useEffect(() => {
     const prev = prevRef.current;
     const regionChanged = prev.region !== region;
     const manualCenter = prev.centerOnUserTick !== centerOnUserTick;
@@ -179,6 +189,7 @@ export default function RiskMap({
         <MapContainer
           center={userCoords && activeRegion === 'mumbai' ? [userCoords.lat, userCoords.lng] : REGIONS[activeRegion]?.center || REGIONS.mumbai.center}
           zoom={userCoords && activeRegion === 'mumbai' ? 13 : REGIONS[activeRegion]?.zoom || 12}
+          style={{ height: '100%', width: '100%' }}
           className="h-full w-full"
         >
           <TileLayer

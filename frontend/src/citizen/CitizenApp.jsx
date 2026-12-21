@@ -150,16 +150,18 @@ export default function CitizenApp() {
   return (
     <div
       lang={lang}
-      className="relative flex-1 min-h-[560px] w-full overflow-hidden bg-[#e9eef2]"
+      className="relative w-full flex-1 h-[calc(100dvh-108px)] sm:h-[calc(100dvh-64px)] min-h-[540px] overflow-hidden bg-[#e9eef2]"
     >
       {/* Full-Bleed Light Map Stage */}
-      <CitizenMap
-        region={region}
-        shelters={shelters}
-        alerts={alerts}
-        userCoords={userCoords}
-        onLocateMe={refreshLocation}
-      />
+      <div className="absolute inset-0 z-0">
+        <CitizenMap
+          region={region}
+          shelters={shelters}
+          alerts={alerts}
+          userCoords={userCoords}
+          onLocateMe={refreshLocation}
+        />
+      </div>
 
       {/* Screen-reader live status updates */}
       <div className="sr-only" role="status" aria-live="polite">
