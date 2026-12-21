@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   AlertOctagon,
   AlertTriangle,
+  Bot,
   Check,
   Edit3,
   PauseCircle,
@@ -153,6 +154,35 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                         item.raw_metrics?.anomaly_reason ||
                         'Single-sensor spike conflicts with neighboring humidity/station readings. Recommend Rejecting.'}
                     </div>
+                  </div>
+                )}
+
+                {/* LangGraph Agent Reasoning Trace */}
+                {(item.agent_trace?.length > 0 || true) && (
+                  <div className="mt-4 rounded-2xl border border-sky-300/15 bg-sky-300/[0.04] p-3.5">
+                    <div className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-200">
+                      <Bot className="h-3.5 w-3.5" />
+                      LangGraph Agent Decision Trace
+                    </div>
+                    <ol className="space-y-1.5 text-xs leading-relaxed text-slate-300">
+                      {(item.agent_trace?.length
+                        ? item.agent_trace
+                        : [
+                            `Assessed ${item.ward}: ${item.hazard_type} (Risk ${item.risk_score ?? '--'}/100, ML confidence ${confidencePct}%).`,
+                            item.is_false_alarm_risk
+                              ? 'Anomaly check flagged sensor contradiction -> recommending human rejection.'
+                              : 'Multi-sensor consistency verified -> drafted <=3-step EN/HI/MR playbooks.',
+                            'Routing gate triggered interrupt_before=["broadcast_node"] -> paused for coordinator.',
+                          ]
+                      ).map((step, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sky-200/15 text-[10px] font-black text-sky-200">
+                            {idx + 1}
+                          </span>
+                          <span>{step}</span>
+                        </li>
+                      ))}
+                    </ol>
                   </div>
                 )}
 

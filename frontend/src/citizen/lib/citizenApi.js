@@ -126,6 +126,86 @@ export async function fetchLiveAlerts() {
   };
 }
 
+const DAILY_FALLBACKS = {
+  MUMBAI: {
+    region: 'mumbai',
+    ward: 'Mumbai - Dadar / Colaba',
+    hazard_type: 'HEAT',
+    risk_score: 41,
+    temp_c: 31.8,
+    humidity_pct: 74,
+    aqi: 114,
+    pm2_5: 41,
+    soil_moisture: 0.33,
+    resident_tip_en: 'Coastal humidity is 74% (feels warmer) — drink ORS/water every hour and keep rooms ventilated.',
+    resident_tip_hi: 'मुंबई में नमी 74% है — हर घंटे पानी/ओआरएस पिएँ और घर में हवा आने दें।',
+    resident_tip_mr: 'मुंबईत आर्द्रता ७४% आहे — दर तासाला पाणी/ओआरएस प्या आणि घरात खेळती हवा ठेवा.',
+    commuter_tip_en: 'Carry water on local trains & BEST buses; check high-tide timings before coastal walks.',
+    commuter_tip_hi: 'लोकल ट्रेन व बस में पानी साथ रखें; तटीय सड़कों पर हाई टाइड का समय देखें।',
+    commuter_tip_mr: 'लोकल ट्रेन व बेस्ट प्रवासात पाणी सोबत ठेवा; किनारी भागात भरतीची वेळ तपासा.',
+    source: 'cached_baseline',
+  },
+  DELHI: {
+    region: 'delhi',
+    ward: 'Delhi NCR - Anand Vihar / Central',
+    hazard_type: 'AIR_QUALITY',
+    risk_score: 44,
+    temp_c: 33.5,
+    humidity_pct: 38,
+    aqi: 242,
+    pm2_5: 112,
+    soil_moisture: 0.2,
+    resident_tip_en: 'PM2.5 is elevated (112 ug/m3) — keep windows shut during morning rush and drink water regularly.',
+    resident_tip_hi: 'हवा में PM2.5 अधिक है (112) — सुबह खिड़कियाँ बंद रखें और नियमित पानी पिएँ।',
+    resident_tip_mr: 'हवेत PM2.5 जास्त आहे (112) — सकाळच्या वेळेत खिडक्या बंद ठेवा आणि भरपूर पाणी प्या.',
+    commuter_tip_en: 'Wear a well-fitting N95 mask for your 9 AM commute and prefer Metro over open two-wheelers.',
+    commuter_tip_hi: 'सुबह 9 बजे की यात्रा में N95 मास्क पहनें और दोपहिया के बजाय मेट्रो चुनें।',
+    commuter_tip_mr: 'सकाळी ९ च्या प्रवासात N95 मास्क वापरा आणि दुचाकीऐवजी मेट्रो निवडा.',
+    source: 'cached_baseline',
+  },
+  MAHARASHTRA: {
+    region: 'north_maharashtra',
+    ward: 'North Maharashtra - Jalgaon / Nashik',
+    hazard_type: 'DROUGHT',
+    risk_score: 38,
+    temp_c: 36.0,
+    humidity_pct: 32,
+    aqi: 92,
+    pm2_5: 32,
+    soil_moisture: 0.14,
+    resident_tip_en: 'Soil moisture is low (0.14) — store morning supply in covered containers and avoid water waste.',
+    resident_tip_hi: 'मिट्टी में नमी कम है (0.14) — सुबह का पानी ढककर रखें और पानी की बर्बादी रोकें।',
+    resident_tip_mr: 'मातीतील ओलावा कमी आहे (0.14) — सकाळचे पाणी झाकलेल्या भांड्यात साठवा.',
+    commuter_tip_en: 'Carry 1L drinking water and schedule outdoor farm/highway travel before 11 AM or after 4 PM.',
+    commuter_tip_hi: '1 लीटर पानी साथ रखें और खेत या हाईवे यात्रा सुबह 11 से पहले या शाम 4 के बाद करें।',
+    commuter_tip_mr: 'सोबत १ लिटर पाणी ठेवा आणि दुपारी ११ ते ४ दरम्यान प्रवास टाळा.',
+    source: 'cached_baseline',
+  },
+};
+
+export function getDailyFallback(regionKey) {
+  return DAILY_FALLBACKS[regionKey] || DAILY_FALLBACKS.MUMBAI;
+}
+
+export async function fetchDailyStatus(regionKey, refresh = false) {
+  if (!isNetworkAvailable() || FORCE_MOCK) {
+    throw new Error('OFFLINE_MODE');
+  }
+  const apiRegion =
+    regionKey === 'MAHARASHTRA'
+      ? 'north_maharashtra'
+      : regionKey === 'DELHI'
+      ? 'delhi'
+      : 'mumbai';
+  const res = await fetchWithTimeout(
+    `${API_BASE}/api/daily-status?region=${encodeURIComponent(apiRegion)}&refresh=${refresh ? 'true' : 'false'}`,
+    {},
+    refresh ? 18000 : 5000,
+  );
+  if (!res.ok) throw new Error(`daily-status ${res.status}`);
+  return res.json();
+}
+
 export function getMockData() {
   return { alerts: MOCK_ALERTS.map(normalizeAlert), shelters: MOCK_SHELTERS, isDemo: true };
 }

@@ -84,6 +84,7 @@ class DraftAlert(ContractModel):
     ml_confidence: float = Field(ge=0, le=1)
     is_false_alarm_risk: bool
     false_alarm_reason: str | None = None
+    agent_trace: list[str] = Field(default_factory=list)
     raw_metrics: dict[str, Any] = Field(default_factory=dict)
     translation_status: Literal["PENDING_HUMAN_REVIEW"] = "PENDING_HUMAN_REVIEW"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -149,8 +150,34 @@ class ChaosSimulationRequest(ContractModel):
         "mumbai_heat_humidity",
         "delhi_flash_flood",
         "delhi_false_alarm",
+        "delhi_aqi_heatwave",
         "maharashtra_water_crisis",
     ]
+
+
+class ConvertAdvisoryRequest(ContractModel):
+    report_id: str = Field(min_length=1, max_length=100)
+    coordinator_name: str = Field(default="Ward Coordinator", min_length=1, max_length=120)
+
+
+class DailyWardStatus(ContractModel):
+    region: Region
+    ward: str
+    hazard_type: HazardType
+    risk_score: int = Field(ge=0, le=100)
+    temp_c: float
+    humidity_pct: float
+    aqi: float
+    pm2_5: float
+    soil_moisture: float | None = None
+    resident_tip_en: str
+    resident_tip_hi: str
+    resident_tip_mr: str
+    commuter_tip_en: str
+    commuter_tip_hi: str
+    commuter_tip_mr: str
+    source: str
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class AuditEntry(ContractModel):

@@ -24,6 +24,17 @@ let mockLiveAlerts = [...INITIAL_LIVE_ALERTS];
 let mockAuditLogs = [...INITIAL_AUDIT_LOGS];
 let mockRemoteReports = [
   {
+    id: 'rep-seed-mum-safe-1',
+    ward: 'Mumbai - Dadar / Hindmata (Central Mumbai)',
+    region: 'mumbai',
+    lat: 19.0185,
+    lng: 72.8465,
+    report_type: 'SAFE',
+    note: 'Checked in safe on 2nd floor near Dadar TT.',
+    created_offline: true,
+    timestamp: new Date(Date.now() - 8 * 60 * 1000).toISOString(),
+  },
+  {
     id: 'rep-seed-mum-1',
     ward: 'Mumbai - Dadar / Hindmata (Central Mumbai)',
     region: 'mumbai',
@@ -398,6 +409,74 @@ export async function syncOfflineReports() {
 
   const remainingCount = await getPendingReportCount();
   return { syncedCount, remainingCount };
+}
+
+export async function convertReportToAdvisory(reportId, coordinatorName = 'Ward Coordinator') {
+  try {
+    const data = await fetchJson('/api/citizen/convert-advisory', {
+      method: 'POST',
+      body: JSON.stringify({
+        report_id: reportId,
+        coordinator_name: coordinatorName,
+      }),
+    });
+    return { result: data, source: 'LIVE_API' };
+  } catch {
+    const reports = await getCitizenReports();
+    const target = reports.find((r) => r.id === reportId);
+    const ward = target?.ward || 'Mumbai - Dadar / Hindmata (Central Mumbai)';
+    const note = target?.note || 'Resident ground hazard reported';
+    const created = {
+      thread_id: `adv-${reportId}`,
+      status: 'APPROVED',
+      region: target?.region || 'mumbai',
+      ward,
+      hazard_type: target?.report_type === 'WATER_SHORTAGE' ? 'WATER_SHORTAGE' : 'FLOOD',
+      severity_tier: 'EMERGENCY',
+      risk_score: 78,
+      ml_confidence: 0.95,
+      is_false_alarm_risk: false,
+      agent_trace: [
+        `Citizen ground-truth report (${target?.report_type || 'ROAD_BLOCKED'}) received from ${ward}: '${note}'.`,
+        'Coordinator triggered 1-click Citizen -> Commuter Advisory conversion.',
+        `Approved and published immediately by ${coordinatorName} to Citizen & Commuter PWA.`,
+      ],
+      resident_steps: [
+        `Stay clear of reported hazard near ${ward} (${note}).`,
+        'Keep emergency numbers (112 / 1078) handy if anyone needs help.',
+        'Share verified updates with neighbors.',
+      ],
+      commuter_steps: [
+        `AVOID ${ward} stretch right now: ${note}.`,
+        'Use Metro or elevated arterial bypass routes instead.',
+        'Allow extra 25 mins and follow traffic diversions.',
+      ],
+      coordinator_steps: [
+        `Verify field clearance at ${ward}.`,
+        'Coordinate local municipal/traffic response.',
+        'Close advisory once stretch reopens.',
+      ],
+      english_summary: `Commuter Diversion Advisory (${ward}): ${note}.`,
+      hindi_summary: `यात्री मार्ग परिवर्तन (${ward}): ${note}। कृपया वैकल्पिक मार्ग या मेट्रो का उपयोग करें।`,
+      marathi_summary: `प्रवासी मार्ग बदल सूचना (${ward}): ${note}. कृपया पर्यायी मार्ग किंवा मेट्रो वापरा.`,
+      timestamp: new Date().toISOString(),
+    };
+    mockLiveAlerts = [created, ...mockLiveAlerts.filter((a) => a.thread_id !== created.thread_id)];
+    await cacheLiveAlerts(mockLiveAlerts);
+    mockAuditLogs = [
+      {
+        thread_id: created.thread_id,
+        ward,
+        hazard_type: created.hazard_type,
+        action: 'CONVERTED_TO_ADVISORY',
+        coordinator_name: coordinatorName,
+        reason: `Converted citizen report ${reportId} into Commuter Advisory.`,
+        timestamp: created.timestamp,
+      },
+      ...mockAuditLogs,
+    ];
+    return { result: created, source: 'DEMO_FALLBACK' };
+  }
 }
 
 export async function getCitizenReports() {

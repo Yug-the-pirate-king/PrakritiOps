@@ -202,3 +202,52 @@ def test_mumbai_chaos_scenarios_and_false_alarm(tmp_path):
         fa_data = false_alarm.json()
         assert fa_data["region"] == "mumbai"
         assert fa_data["is_false_alarm_risk"] is True
+        assert len(fa_data["agent_trace"]) >= 3
+
+
+def test_daily_status_aqi_scenario_and_citizen_advisory_conversion(tmp_path):
+    with TestClient(_app(tmp_path)) as client:
+        # 1. Daily status works for Mumbai, Delhi, and North Maharashtra
+        mum = client.get("/api/daily-status?region=mumbai")
+        assert mum.status_code == 200
+        assert mum.json()["region"] == "mumbai"
+        assert mum.json()["commuter_tip_en"]
+
+        del_status = client.get("/api/daily-status?region=delhi")
+        assert del_status.status_code == 200
+        assert "N95" in del_status.json()["commuter_tip_en"]
+
+        # 2. Delhi severe AQI + heatwave chaos scenario
+        aqi_heat = client.post(
+            "/api/chaos-simulate", json={"scenario": "delhi_aqi_heatwave"}
+        )
+        assert aqi_heat.status_code == 200
+        assert aqi_heat.json()["hazard_type"] == "AIR_QUALITY"
+        assert aqi_heat.json()["status"] == "PENDING_APPROVAL"
+        assert len(aqi_heat.json()["agent_trace"]) >= 3
+
+        # 3. Citizen report -> 1-click Commuter Advisory conversion
+        report = {
+            "id": "rep-loop-1",
+            "ward": "Mumbai - Dadar / Hindmata (Central Mumbai)",
+            "report_type": "ROAD_BLOCKED",
+            "note": "Underpass flooded 2.5 ft",
+            "created_offline": True,
+            "timestamp": "2026-12-21T05:30:00Z",
+        }
+        assert client.post("/api/citizen/report", json=report).status_code == 200
+
+        converted = client.post(
+            "/api/citizen/convert-advisory",
+            json={"report_id": "rep-loop-1", "coordinator_name": "Krish"},
+        )
+        assert converted.status_code == 200
+        adv = converted.json()
+        assert adv["status"] == "APPROVED"
+        assert adv["region"] == "mumbai"
+        assert "AVOID" in adv["commuter_steps"][0]
+
+        live_ids = {item["thread_id"] for item in client.get("/api/alerts/live").json()}
+        assert adv["thread_id"] in live_ids
+        audit_actions = {entry["action"] for entry in client.get("/api/audit-log").json()}
+        assert "CONVERTED_TO_ADVISORY" in audit_actions

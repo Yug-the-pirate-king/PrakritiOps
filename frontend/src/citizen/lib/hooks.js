@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isNetworkAvailable } from '../../api/client.js'
 import { db, getMeta, setMeta, replaceAlerts, replaceShelters } from './db.js'
-import { fetchLiveAlerts, getMockData, postCitizenReport } from './citizenApi.js'
+import { fetchDailyStatus, fetchLiveAlerts, getDailyFallback, getMockData, postCitizenReport } from './citizenApi.js'
 
 /** navigator.onLine + simulated offline toggle from App shell. */
 export function useOnline() {
@@ -158,6 +158,49 @@ export async function syncReportQueue() {
 }
 
 /** Offline report queue (IndexedDB) with auto-sync when the network returns. */
+export function useDailyStatus(online, region) {
+  const [status, setStatus] = useState(() => getDailyFallback(region));
+  const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    const cacheKey = `dailyStatus:${region}`;
+    getMeta(cacheKey, null).then((cached) => {
+      if (alive) setStatus(cached || getDailyFallback(region));
+    });
+
+    if (!online) return () => { alive = false; };
+
+    fetchDailyStatus(region, false)
+      .then(async (fresh) => {
+        if (!alive) return;
+        setStatus(fresh);
+        await setMeta(cacheKey, fresh);
+      })
+      .catch(() => {
+        /* keep cached or fallback */
+      });
+
+    return () => { alive = false; };
+  }, [online, region]);
+
+  const refreshLive = useCallback(async () => {
+    if (!online) return;
+    setRefreshing(true);
+    try {
+      const fresh = await fetchDailyStatus(region, true);
+      setStatus(fresh);
+      await setMeta(`dailyStatus:${region}`, fresh);
+    } catch {
+      /* ignore offline/timeout */
+    } finally {
+      setRefreshing(false);
+    }
+  }, [online, region]);
+
+  return { dailyStatus: status, refreshing, refreshLive };
+}
+
 export function useReportQueue(online) {
   const [reports, setReports] = useState([])
   const timer = useRef(null)

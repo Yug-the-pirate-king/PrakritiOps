@@ -83,6 +83,11 @@ export const INITIAL_PENDING_APPROVALS = [
     risk_score: 91,
     ml_confidence: 0.95,
     is_false_alarm_risk: false,
+    agent_trace: [
+      'Ingested open-meteo telemetry for Mumbai - Dadar / Hindmata: FLOOD risk 91/100 (ML confidence 95%).',
+      'Multi-sensor consistency passed -> generated <=3-step EN/HI/MR Resident, Commuter & Coordinator playbooks.',
+      "Routing gate: severity_tier=EMERGENCY -> triggered interrupt_before=['broadcast_node']; awaiting human approval.",
+    ],
     raw_metrics: {
       rainfall_mm_hr: 82.0,
       humidity_pct: 94,
@@ -145,6 +150,11 @@ export const CHAOS_SCENARIOS = {
     risk_score: 94,
     ml_confidence: 0.95,
     is_false_alarm_risk: false,
+    agent_trace: [
+      'Ingested chaos_simulator telemetry for Mumbai - Dadar / Hindmata: FLOOD risk 94/100 (ML confidence 95%).',
+      'Multi-sensor consistency passed -> generated <=3-step EN/HI/MR playbooks.',
+      "Routing gate: severity_tier=EMERGENCY -> triggered interrupt_before=['broadcast_node']; awaiting human approval.",
+    ],
     raw_metrics: {
       rainfall_mm_hr: 84.0,
       humidity_pct: 92,
@@ -204,6 +214,11 @@ export const CHAOS_SCENARIOS = {
     ml_confidence: 0.34,
     is_false_alarm_risk: true,
     false_alarm_reason: 'Andheri rain gauge spike (195 mm/hr) conflicts with 21% humidity and 0 mm neighbors.',
+    agent_trace: [
+      'Ingested chaos_simulator telemetry for Mumbai - Andheri Subway: FLOOD risk 82/100 (ML confidence 34%).',
+      'Anomaly check flagged sensor contradiction (195 mm/hr rain vs 21% RH) -> capped confidence for coordinator rejection.',
+      "Routing gate: severity_tier=EMERGENCY -> triggered interrupt_before=['broadcast_node']; awaiting human approval.",
+    ],
     raw_metrics: {
       rainfall_mm_hr: 195.0,
       humidity_pct: 21,
@@ -268,6 +283,49 @@ export const CHAOS_SCENARIOS = {
       'बीकेसी और मुंबई उपनगरों में 48.6°C हीट इंडेक्स की आपात चेतावनी। दोपहर में बाहर न निकलें और ओआरएस लेते रहें।',
     marathi_summary:
       'बीकेसी व मुंबई उपनगरांत ४८.६°C उष्णता निर्देशांकाचा गंभीर इशारा. दुपारी सावलीत राहा आणि भरपूर पाणी व ओआरएस प्या.',
+  },
+  delhi_aqi_heatwave: {
+    thread_id: 'thr-chaos-del-aqi-heat',
+    status: 'PENDING_APPROVAL',
+    region: 'delhi',
+    ward: 'Delhi NCR - Anand Vihar / ITO',
+    hazard_type: 'AIR_QUALITY',
+    severity_tier: 'EMERGENCY',
+    risk_score: 88,
+    ml_confidence: 0.92,
+    is_false_alarm_risk: false,
+    agent_trace: [
+      'Ingested telemetry for Delhi NCR - Anand Vihar / ITO: AIR_QUALITY risk 88/100 (PM2.5 245, Temp 44.2°C, ML confidence 92%).',
+      'Multi-sensor & Kaggle heatwave check passed -> drafted <=3-step EN/HI/MR respiratory + heat actions.',
+      "Routing gate: severity_tier=EMERGENCY -> triggered interrupt_before=['broadcast_node']; awaiting human approval.",
+    ],
+    raw_metrics: {
+      aqi: 388,
+      pm2_5: 245,
+      temperature_c: 44.2,
+      humidity_pct: 22,
+    },
+    resident_steps: [
+      'Keep doors/windows closed during peak smog; stay indoors between 12:00 and 16:30 IST.',
+      'Drink ORS/water every 45 mins and keep prescribed inhalers or respiratory medicines handy.',
+      'Call 108 or 112 immediately for severe breathlessness or heatstroke symptoms.',
+    ],
+    commuter_steps: [
+      'Wear a well-fitted N95 mask on your commute; avoid open two-wheelers at traffic junctions.',
+      'Prefer air-conditioned Delhi Metro routes and carry at least 1L drinking water.',
+      'Limit outdoor exertion and rest inside shaded Metro concourses if dizzy.',
+    ],
+    coordinator_steps: [
+      'Issue school/outdoor-worker advisory for combined Severe AQI (388) + 44.2°C heat.',
+      'Verify ORS & misting/cooling stations at Anand Vihar ISBT and ITO.',
+      'Approve bilingual Hindi/English bulletin for Citizen & Commuter feed.',
+    ],
+    english_summary:
+      'Severe AQI (388, PM2.5 245) combined with 44.2°C heatwave in Delhi NCR. Wear N95 and stay hydrated.',
+    hindi_summary:
+      'दिल्ली में गंभीर वायु प्रदूषण (AQI 388, PM2.5 245) और 44.2°C लू। बाहर जाते समय N95 मास्क पहनें और नियमित पानी पिएँ।',
+    marathi_summary:
+      'दिल्लीत गंभीर हवा प्रदूषण (AQI 388) आणि ४४.२°C उष्णतेची लाट आहे. N95 मास्क वापरा आणि भरपूर पाणी प्या.',
   },
   delhi_flash_flood: {
     thread_id: 'thr-chaos-del-flood',

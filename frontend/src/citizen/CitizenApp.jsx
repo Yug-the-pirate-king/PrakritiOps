@@ -7,7 +7,7 @@ import AlertsTab from './components/AlertsTab.jsx'
 import SosTab from './components/SosTab.jsx'
 import ReportTab from './components/ReportTab.jsx'
 import { t } from './lib/i18n.js'
-import { useOnline, useAlerts, useReportQueue, usePersistentState } from './lib/hooks.js'
+import { useOnline, useAlerts, useDailyStatus, useReportQueue, usePersistentState } from './lib/hooks.js'
 
 const DEFAULT_WARD = {
   MUMBAI: 'Mumbai - Dadar / Hindmata (Central Mumbai)',
@@ -24,6 +24,7 @@ export default function CitizenApp() {
   const s = t(lang)
   const online = useOnline()
   const { alerts, shelters, lastUpdated, isDemo, loading, fromCache } = useAlerts(online)
+  const { dailyStatus, refreshing: refreshingDaily, refreshLive: refreshDaily } = useDailyStatus(online, region)
   const queue = useReportQueue(online)
 
   const imSafe = () =>
@@ -102,6 +103,9 @@ export default function CitizenApp() {
             isDemo={isDemo}
             online={online}
             loading={loading}
+            dailyStatus={dailyStatus}
+            refreshingDaily={refreshingDaily}
+            onRefreshDaily={refreshDaily}
           />
         )}
         {tab === 'sos' && <SosTab s={s} onImSafe={imSafe} />}

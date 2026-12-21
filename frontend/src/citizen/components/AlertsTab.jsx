@@ -1,10 +1,10 @@
-import { CircleAlert, MapPin, Navigation, Phone, ShieldCheck } from 'lucide-react'
+import { CircleAlert, MapPin, Navigation, Phone, RefreshCw, ShieldCheck, Sun } from 'lucide-react'
 import ActionCard from './ActionCard.jsx'
 
 const SEVERITY_RANK = { Critical: 0, High: 1, Moderate: 2, Low: 3 }
 const SHELTER_MARK = { COOLING: 'C', SHELTER: 'S', HOSPITAL: 'H', WATER: 'W' }
 
-export default function AlertsTab({ s, alerts, shelters, role, lang, region, isDemo, online, loading }) {
+export default function AlertsTab({ s, alerts, shelters, role, lang, region, isDemo, online, loading, dailyStatus, refreshingDaily, onRefreshDaily }) {
   const visible = alerts
     .filter((alert) => alert.region === region)
     .sort(
@@ -17,6 +17,62 @@ export default function AlertsTab({ s, alerts, shelters, role, lang, region, isD
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(290px,.75fr)]">
       <div className="space-y-4">
+        {dailyStatus && (
+          <section className="rounded-3xl border border-sky-300/20 bg-gradient-to-br from-sky-400/[0.09] via-[#0c1a25] to-[#0b1621] p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-300/[0.14] text-sky-200">
+                  <Sun size={19} />
+                </span>
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-200/80">
+                    {s.everydayTitle}
+                  </p>
+                  <h2 className="mt-0.5 text-base font-bold text-white">{dailyStatus.ward}</h2>
+                  <p className="text-xs text-slate-400">{s.everydaySub}</p>
+                </div>
+              </div>
+
+              {online && onRefreshDaily && (
+                <button
+                  type="button"
+                  disabled={refreshingDaily}
+                  onClick={onRefreshDaily}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200/20 bg-sky-200/[0.08] px-3 py-1.5 text-xs font-bold text-sky-100 transition hover:bg-sky-200/[0.15] disabled:opacity-50"
+                >
+                  <RefreshCw size={13} className={refreshingDaily ? 'animate-spin' : ''} />
+                  {s.refreshLive}
+                </button>
+              )}
+            </div>
+
+            <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+              <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-2 py-2">
+                <div className="text-[10px] font-semibold text-slate-400">Temp</div>
+                <div className="text-sm font-extrabold text-white">{dailyStatus.temp_c}°C</div>
+              </div>
+              <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-2 py-2">
+                <div className="text-[10px] font-semibold text-slate-400">RH</div>
+                <div className="text-sm font-extrabold text-white">{dailyStatus.humidity_pct}%</div>
+              </div>
+              <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-2 py-2">
+                <div className="text-[10px] font-semibold text-slate-400">AQI</div>
+                <div className="text-sm font-extrabold text-amber-200">{Math.round(dailyStatus.aqi)}</div>
+              </div>
+              <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-2 py-2">
+                <div className="text-[10px] font-semibold text-slate-400">Risk</div>
+                <div className="text-sm font-extrabold text-emerald-200">{dailyStatus.risk_score}/100</div>
+              </div>
+            </div>
+
+            <div className="mt-3 rounded-2xl border border-white/[0.07] bg-white/[0.035] p-3 text-sm font-semibold leading-snug text-slate-100">
+              {role === 'commuter'
+                ? (lang === 'hi' ? dailyStatus.commuter_tip_hi : lang === 'mr' ? dailyStatus.commuter_tip_mr : dailyStatus.commuter_tip_en)
+                : (lang === 'hi' ? dailyStatus.resident_tip_hi : lang === 'mr' ? dailyStatus.resident_tip_mr : dailyStatus.resident_tip_en)}
+            </div>
+          </section>
+        )}
+
         {isDemo && (
           <div className="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/[0.07] px-4 py-3 text-sm text-amber-100">
             <CircleAlert className="mt-0.5 shrink-0 text-amber-300" size={17} />
@@ -40,7 +96,7 @@ export default function AlertsTab({ s, alerts, shelters, role, lang, region, isD
             <div className="flex items-end justify-between gap-3 px-1">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300/75">
-                  {region === 'DELHI' ? s.delhi : s.maharashtra}
+                  {region === 'MUMBAI' ? s.mumbai : region === 'DELHI' ? s.delhi : s.maharashtra}
                 </p>
                 <h2 className="mt-1 text-xl font-bold text-white">{s.tabAlerts}</h2>
               </div>
