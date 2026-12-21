@@ -9,12 +9,16 @@ import ReportTab from './components/ReportTab.jsx'
 import { t } from './lib/i18n.js'
 import { useOnline, useAlerts, useReportQueue, usePersistentState } from './lib/hooks.js'
 
-const DEFAULT_WARD = { DELHI: 'Ward 12 (demo)', MAHARASHTRA: 'Jalgaon Rural (demo)' }
+const DEFAULT_WARD = {
+  MUMBAI: 'Mumbai - Dadar / Hindmata (Central Mumbai)',
+  DELHI: 'Ward 12 (demo)',
+  MAHARASHTRA: 'Jalgaon Rural (demo)',
+}
 
 export default function CitizenApp() {
   const [lang, setLang] = usePersistentState('po.lang', 'hi')
   const [role, setRole] = usePersistentState('po.role', 'resident')
-  const [region, setRegion] = usePersistentState('po.region', 'DELHI')
+  const [region, setRegion] = usePersistentState('po.region.v2', 'MUMBAI')
   const [tab, setTab] = useState('alerts')
 
   const s = t(lang)

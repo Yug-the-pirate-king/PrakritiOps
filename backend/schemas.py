@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 
 class Region(StrEnum):
+    MUMBAI = "mumbai"
     DELHI = "delhi"
     NORTH_MAHARASHTRA = "north_maharashtra"
 
@@ -138,11 +139,14 @@ class CitizenReport(ContractModel):
 
 
 class TriggerCycleRequest(ContractModel):
-    region: Region = Region.DELHI
+    region: Region = Region.MUMBAI
 
 
 class ChaosSimulationRequest(ContractModel):
     scenario: Literal[
+        "mumbai_flash_flood",
+        "mumbai_false_alarm",
+        "mumbai_heat_humidity",
         "delhi_flash_flood",
         "delhi_false_alarm",
         "maharashtra_water_crisis",

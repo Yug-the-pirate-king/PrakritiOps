@@ -1,8 +1,9 @@
 """Configuration for PrakritiOps ML Risk & False-Alarm Engine.
 
-Defines hyperlocal monitoring wards across the two target demo regions:
-1. Delhi / North India (Heatwaves, Flash Floods, Air Quality spikes)
-2. North Maharashtra — Nashik & Jalgaon (Drought, Water Scarcity, Heat)
+Defines hyperlocal monitoring wards across the target demo regions:
+1. Mumbai Metropolitan Region (Main City — Monsoon Flash Floods, Coastal Heat/Humidity, AQI)
+2. Delhi / North India (Heatwaves, Flash Floods, Air Quality spikes)
+3. North Maharashtra — Nashik & Jalgaon (Drought, Water Scarcity, Heat)
 
 Also contains IMD / CPCB / NDMA seasonal rainfall baselines and thresholds.
 """
@@ -19,7 +20,7 @@ class MonitoringWard:
 
     ward_id: str
     location: str
-    region: str  # "delhi" | "maharashtra"
+    region: str  # "mumbai" | "delhi" | "maharashtra"
     ward: str
     district: str
     latitude: float
@@ -29,6 +30,21 @@ class MonitoringWard:
 
 
 # IMD approximate monthly rainfall normals (mm)
+MUMBAI_MONTHLY_RAIN_NORMALS_MM: Dict[int, float] = {
+    1: 1.0,
+    2: 1.0,
+    3: 0.5,
+    4: 1.0,
+    5: 18.0,
+    6: 523.0,
+    7: 840.0,
+    8: 585.0,
+    9: 341.0,
+    10: 89.0,
+    11: 19.0,
+    12: 4.0,
+}
+
 DELHI_MONTHLY_RAIN_NORMALS_MM: Dict[int, float] = {
     1: 19.0,
     2: 22.0,
@@ -75,6 +91,57 @@ JALGAON_MONTHLY_RAIN_NORMALS_MM: Dict[int, float] = {
 }
 
 MONITORING_WARDS: List[MonitoringWard] = [
+    # --- Mumbai (Main City) ---
+    MonitoringWard(
+        ward_id="MUM-DADAR",
+        location="Mumbai - Dadar / Hindmata (Central Mumbai)",
+        region="mumbai",
+        ward="Dadar / Hindmata",
+        district="Mumbai City",
+        latitude=19.0178,
+        longitude=72.8478,
+        monthly_rainfall_normals_mm=MUMBAI_MONTHLY_RAIN_NORMALS_MM,
+    ),
+    MonitoringWard(
+        ward_id="MUM-ANDHERI",
+        location="Mumbai - Andheri Subway (Western Suburbs)",
+        region="mumbai",
+        ward="Andheri West",
+        district="Mumbai Suburban",
+        latitude=19.1197,
+        longitude=72.8464,
+        monthly_rainfall_normals_mm=MUMBAI_MONTHLY_RAIN_NORMALS_MM,
+    ),
+    MonitoringWard(
+        ward_id="MUM-COLABA",
+        location="Mumbai - Colaba (South Mumbai)",
+        region="mumbai",
+        ward="Colaba",
+        district="Mumbai City",
+        latitude=18.9067,
+        longitude=72.8147,
+        monthly_rainfall_normals_mm=MUMBAI_MONTHLY_RAIN_NORMALS_MM,
+    ),
+    MonitoringWard(
+        ward_id="MUM-BKC",
+        location="Mumbai - Bandra Kurla Complex",
+        region="mumbai",
+        ward="Bandra East (BKC)",
+        district="Mumbai Suburban",
+        latitude=19.0653,
+        longitude=72.8680,
+        monthly_rainfall_normals_mm=MUMBAI_MONTHLY_RAIN_NORMALS_MM,
+    ),
+    MonitoringWard(
+        ward_id="MUM-SION",
+        location="Mumbai - Sion / King's Circle",
+        region="mumbai",
+        ward="Sion",
+        district="Mumbai City",
+        latitude=19.0434,
+        longitude=72.8634,
+        monthly_rainfall_normals_mm=MUMBAI_MONTHLY_RAIN_NORMALS_MM,
+    ),
     # --- Delhi / North India ---
     MonitoringWard(
         ward_id="DL-CENTRAL",
@@ -182,6 +249,7 @@ MONITORING_WARDS: List[MonitoringWard] = [
 WARDS_BY_ID: Dict[str, MonitoringWard] = {w.ward_id: w for w in MONITORING_WARDS}
 
 REGIONS: Dict[str, str] = {
+    "mumbai": "Mumbai (Main City)",
     "delhi": "Delhi / North India",
     "maharashtra": "North Maharashtra (Nashik / Jalgaon / Dhule)",
 }
@@ -227,6 +295,22 @@ HAZARD_TYPES: List[str] = [
 
 # Region-based numeric ID used only for fallback baselines
 FALLBACK_BASELINES: Dict[str, Dict[str, float]] = {
+    "mumbai": {
+        "temperature_c": 31.5,
+        "humidity_pct": 74.0,
+        "heat_index_c": 38.0,
+        "rainfall_rate_mm_hr": 2.0,
+        "precipitation_24h_mm": 18.0,
+        "cloud_cover_pct": 55.0,
+        "surface_pressure_hpa": 1007.0,
+        "wind_speed_kmh": 18.0,
+        "aqi": 118.0,
+        "pm2_5": 42.0,
+        "pm10": 88.0,
+        "soil_moisture": 0.34,
+        "evapotranspiration_mm": 4.2,
+        "rainfall_deficit_pct": 5.0,
+    },
     "delhi": {
         "temperature_c": 34.0,
         "humidity_pct": 48.0,

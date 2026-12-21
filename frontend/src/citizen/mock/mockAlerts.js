@@ -18,6 +18,100 @@ const minsAgo = (m) => new Date(now - m * 60000).toISOString()
 
 export const MOCK_ALERTS = [
   {
+    thread_id: 'demo-mumbai-flood-1',
+    status: 'APPROVED',
+    region: 'MUMBAI',
+    ward: 'Dadar / Hindmata (demo)',
+    hazard_type: 'FLASH_FLOOD',
+    severity_tier: 'Critical',
+    approved_at: minsAgo(4),
+    approved_by: 'BMC Ward Coordinator',
+    english_summary: 'Heavy monsoon rain + high tide. Hindmata & Sion subways flooding.',
+    hindi_summary: 'तेज़ बारिश और हाई टाइड। दादर-हिंदमाता और सायन सबवे में पानी भर रहा है।',
+    marathi_summary: 'मुसळधार पाऊस व भरती. दादर-हिंदमाता आणि सायन सबवेमध्ये पाणी साचत आहे.',
+    resident_steps: {
+      en: [
+        'Move medicines and dry essentials to higher shelves now.',
+        'Switch off main power if rainwater enters ground-floor rooms.',
+        'Do not step into flooded lanes. Call 112 or 1916 if trapped.',
+      ],
+      hi: [
+        'दवाइयाँ और ज़रूरी सामान अभी ऊँची जगह पर रखें।',
+        'घर में पानी आए तो मेन बिजली बंद कर दें।',
+        'भरे पानी में न उतरें। फँसने पर 112 या 1916 पर कॉल करें।',
+      ],
+      mr: [
+        'औषधे आणि जीवनावश्यक वस्तू आत्ताच उंच ठिकाणी ठेवा.',
+        'घरात पाणी आल्यास मुख्य वीज बंद करा.',
+        'साचलेल्या पाण्यात उतरू नका. अडकल्यास 112 किंवा 1916 वर कॉल करा.',
+      ],
+    },
+    commuter_steps: {
+      en: [
+        'Avoid Hindmata, Sion, and Andheri Subway immediately.',
+        'Use Mumbai Metro or wait at Dadar BMC Relief School until tide drops.',
+        'Stay clear of open manholes and submerged vehicles.',
+      ],
+      hi: [
+        'हिंदमाता, सायन और अंधेरी सबवे से तुरंत बचें।',
+        'मेट्रो लें या ज्वार कम होने तक दादर बीएमसी राहत केंद्र पर रुकें।',
+        'खुले मैनहोल और डूबे वाहनों से दूर रहें।',
+      ],
+      mr: [
+        'हिंदमाता, सायन आणि अंधेरी सबवे टाळा.',
+        'मेट्रो वापरा किंवा भरती ओसरेपर्यंत दादर बीएमसी मदत केंद्रात थांबा.',
+        'उघड्या मॅनहोल आणि पाण्यातील वाहनांपासून दूर रहा.',
+      ],
+    },
+  },
+  {
+    thread_id: 'demo-mumbai-heat-1',
+    status: 'APPROVED',
+    region: 'MUMBAI',
+    ward: 'Bandra Kurla Complex (demo)',
+    hazard_type: 'HEATWAVE',
+    severity_tier: 'High',
+    approved_at: minsAgo(35),
+    approved_by: 'BMC Ward Coordinator',
+    english_summary: 'High coastal heat & humidity (47°C Heat Index) in Mumbai.',
+    hindi_summary: 'मुंबई में तेज़ उमस और गर्मी (47°C हीट इंडेक्स)।',
+    marathi_summary: 'मुंबईत तीव्र दमटपणा व उष्णता (47°C उष्णता निर्देशांक).',
+    resident_steps: {
+      en: [
+        'Drink ORS or lemon water every 30 minutes from 12 to 4 pm.',
+        'Keep rooms shaded and ventilated; check on seniors.',
+        'Call 108 immediately if anyone feels faint or confused.',
+      ],
+      hi: [
+        'दोपहर 12 से 4 बजे तक हर 30 मिनट में ओआरएस या नींबू पानी पिएँ।',
+        'कमरे ठंडे व हवादार रखें; बुज़ुर्गों का ध्यान रखें।',
+        'कोई बेहोश हो तो तुरंत 108 पर कॉल करें।',
+      ],
+      mr: [
+        'दुपारी 12 ते 4 दरम्यान दर 30 मिनिटांनी ओआरएस किंवा लिंबू पाणी प्या.',
+        'खोल्या सावलीत व हवेशीर ठेवा; ज्येष्ठांची काळजी घ्या.',
+        'कोणी बेशुद्ध झाल्यास त्वरित 108 वर कॉल करा.',
+      ],
+    },
+    commuter_steps: {
+      en: [
+        'Carry 1L drinking water on local train & BEST bus travel.',
+        'Wait in shaded station concourses rather than open sun.',
+        'Pause in shade at once if dizzy or nauseous.',
+      ],
+      hi: [
+        'लोकल ट्रेन व बस सफर में 1 लीटर पानी साथ रखें।',
+        'धूप के बजाय छायादार स्टेशन परिसर में रुकें।',
+        'चक्कर आए तो तुरंत छाँव में रुकें।',
+      ],
+      mr: [
+        'लोकल ट्रेन व बस प्रवासात 1 लिटर पाणी सोबत ठेवा.',
+        'उन्हाऐवजी सावलीतील स्थानक परिसरात थांबा.',
+        'चक्कर आल्यास तात्काळ सावलीत थांबा.',
+      ],
+    },
+  },
+  {
     thread_id: 'demo-delhi-flood-1',
     status: 'APPROVED',
     region: 'DELHI',
@@ -208,6 +302,9 @@ export const MOCK_ALERTS = [
 ]
 
 export const MOCK_SHELTERS = [
+  { id: 's-mum-1', region: 'MUMBAI', ward: 'Dadar / Hindmata (demo)', type: 'SHELTER', name: 'Dadar BMC School Flood Shelter (demo)', name_hi: 'दादर बीएमसी स्कूल राहत केंद्र (डेमो)', name_mr: 'दादर बीएमसी शाळा मदत निवारा (डेमो)', lat: 19.0178, lng: 72.8478 },
+  { id: 's-mum-2', region: 'MUMBAI', ward: 'Andheri West (demo)', type: 'COOLING', name: 'Andheri Sports Complex Relief Hub (demo)', name_hi: 'अंधेरी स्पोर्ट्स कॉम्प्लेक्स राहत केंद्र (डेमो)', name_mr: 'अंधेरी स्पोर्ट्स कॉम्प्लेक्स मदत केंद्र (डेमो)', lat: 19.1268, lng: 72.8304 },
+  { id: 's-mum-3', region: 'MUMBAI', ward: 'Sion (demo)', type: 'HOSPITAL', name: 'Lokmanya Tilak Municipal Hospital, Sion (demo)', name_hi: 'लोकमान्य तिलक अस्पताल, सायन (डेमो)', name_mr: 'लोकमान्य टिळक रुग्णालय, सायन (डेमो)', lat: 19.0402, lng: 72.8618 },
   { id: 's1', region: 'DELHI', ward: 'Ward 12 (demo)', type: 'COOLING', name: 'Community Hall Cooling Centre (demo)', name_hi: 'सामुदायिक भवन कूलिंग सेंटर (डेमो)', name_mr: 'समाज मंदिर कूलिंग सेंटर (डेमो)', lat: 28.6519, lng: 77.1909 },
   { id: 's2', region: 'DELHI', ward: 'Ward 12 (demo)', type: 'SHELTER', name: 'Govt. School Relief Shelter (demo)', name_hi: 'सरकारी स्कूल राहत शिविर (डेमो)', name_mr: 'सरकारी शाळा मदत निवारा (डेमो)', lat: 28.6545, lng: 77.1880 },
   { id: 's3', region: 'DELHI', ward: 'Ward 12 (demo)', type: 'HOSPITAL', name: 'Nearest Govt. Dispensary (demo)', name_hi: 'नज़दीकी सरकारी डिस्पेंसरी (डेमो)', name_mr: 'जवळचा सरकारी दवाखाना (डेमो)', lat: 28.6498, lng: 77.1931 },

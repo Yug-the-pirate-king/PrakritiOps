@@ -12,6 +12,32 @@ db.version(1).stores({
 
 export const DEFAULT_SHELTERS = [
   {
+    id: 'mum-dadar-1',
+    region: 'mumbai',
+    ward: 'Mumbai - Dadar / Hindmata (Central Mumbai)',
+    name: 'Dadar BMC Relief School & Pump Center',
+    type: 'Monsoon Flood & Cooling Shelter',
+    address: 'Dr. Ambedkar Road, Dadar East, Mumbai 400014',
+    capacity: 450,
+    waterAvailable: true,
+    medicalAid: true,
+    lat: 19.0178,
+    lng: 72.8478,
+  },
+  {
+    id: 'mum-andheri-2',
+    region: 'mumbai',
+    ward: 'Mumbai - Andheri Subway (Western Suburbs)',
+    name: 'Andheri Sports Complex Emergency Refuge',
+    type: 'Flood & Heat Shelter',
+    address: 'Veera Desai Road, Andheri West, Mumbai 400053',
+    capacity: 520,
+    waterAvailable: true,
+    medicalAid: true,
+    lat: 19.1268,
+    lng: 72.8304,
+  },
+  {
     id: 'del-ito-1',
     region: 'delhi',
     ward: 'ITO & Yamuna Floodplain (Ward 42)',

@@ -5,6 +5,7 @@ import { MapPin } from 'lucide-react';
 import { WARD_COORDINATES } from '../api/mockData';
 
 const REGIONS = {
+  mumbai: { label: 'Mumbai (Main)', center: [19.045, 72.855], zoom: 12 },
   delhi: { label: 'Delhi NCR', center: [28.6448, 77.2167], zoom: 11 },
   north_maharashtra: { label: 'North Maharashtra (Jalgaon / Nashik)', center: [20.65, 74.7], zoom: 8 },
 };
@@ -22,7 +23,7 @@ function createPinIcon(color, label) {
 function MapViewportSync({ region }) {
   const map = useMap();
   useEffect(() => {
-    const target = REGIONS[region] || REGIONS.delhi;
+    const target = REGIONS[region] || REGIONS.mumbai;
     map.flyTo(target.center, target.zoom, { duration: 0.7 });
   }, [region, map]);
   return null;
@@ -34,6 +35,15 @@ function resolveWardCoords(ward, region, rawMetrics) {
   }
   if (WARD_COORDINATES[ward]) return WARD_COORDINATES[ward];
   const lower = (ward || '').toLowerCase();
+  if (lower.includes('dadar') || lower.includes('hindmata') || lower.includes('mumbai') || region === 'mumbai') {
+    return { lat: 19.0178, lng: 72.8478 };
+  }
+  if (lower.includes('andheri')) {
+    return { lat: 19.1197, lng: 72.8464 };
+  }
+  if (lower.includes('colaba')) {
+    return { lat: 18.9067, lng: 72.8147 };
+  }
   if (lower.includes('jalgaon') || region === 'north_maharashtra') {
     return { lat: 21.0077, lng: 75.5626 };
   }
@@ -43,7 +53,7 @@ function resolveWardCoords(ward, region, rawMetrics) {
   if (lower.includes('demo sensor') || lower.includes('anand')) {
     return { lat: 28.6469, lng: 77.316 };
   }
-  return { lat: 28.6289, lng: 77.2414 };
+  return { lat: 19.0178, lng: 72.8478 };
 }
 
 export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals, liveAlerts, citizenReports }) {
@@ -78,7 +88,7 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-wrap gap-2">
           {Object.entries(REGIONS).map(([key, cfg]) => (
             <button
               key={key}
@@ -99,8 +109,8 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
 
       <div className="h-[340px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#07111c] sm:h-[420px]">
         <MapContainer
-          center={REGIONS[activeRegion]?.center || REGIONS.delhi.center}
-          zoom={REGIONS[activeRegion]?.zoom || 11}
+          center={REGIONS[activeRegion]?.center || REGIONS.mumbai.center}
+          zoom={REGIONS[activeRegion]?.zoom || 12}
           className="h-full w-full"
         >
           <TileLayer

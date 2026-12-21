@@ -24,14 +24,17 @@ import AuditLog from './AuditLog';
 import RiskMap from './RiskMap';
 
 const SCENARIOS = [
+  { value: 'mumbai_flash_flood', label: 'Mumbai Flash Flood (Dadar / Hindmata)' },
+  { value: 'mumbai_false_alarm', label: 'Mumbai False-Alarm Sensor Spike (Andheri 195mm @ 21% RH)' },
+  { value: 'mumbai_heat_humidity', label: 'Mumbai Coastal Heat & Humidity (BKC 48.6°C HI)' },
   { value: 'delhi_flash_flood', label: 'Delhi Flash Flood (Minto Bridge / ITO)' },
   { value: 'delhi_false_alarm', label: 'Delhi False-Alarm Sensor Spike (198mm @ 22% RH)' },
   { value: 'maharashtra_water_crisis', label: 'North Maharashtra Water Crisis (Jalgaon 44.5°C)' },
 ];
 
 export default function CoordinatorApp({ isOnline }) {
-  const [selectedScenario, setSelectedScenario] = useState('delhi_flash_flood');
-  const [activeRegion, setActiveRegion] = useState('delhi');
+  const [selectedScenario, setSelectedScenario] = useState('mumbai_flash_flood');
+  const [activeRegion, setActiveRegion] = useState('mumbai');
   const [pendingApprovals, setPendingApprovals] = useState([]);
   const [liveAlerts, setLiveAlerts] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
@@ -64,7 +67,9 @@ export default function CoordinatorApp({ isOnline }) {
     setLoading(true);
     try {
       await chaosSimulate(selectedScenario);
-      if (selectedScenario === 'maharashtra_water_crisis') {
+      if (selectedScenario.startsWith('mumbai_')) {
+        setActiveRegion('mumbai');
+      } else if (selectedScenario === 'maharashtra_water_crisis') {
         setActiveRegion('north_maharashtra');
       } else {
         setActiveRegion('delhi');
@@ -100,7 +105,7 @@ export default function CoordinatorApp({ isOnline }) {
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-emerald-300/75">
-            RESPONSE OPERATIONS <span className="px-1 text-slate-600">/</span> DELHI & MAHARASHTRA
+            RESPONSE OPERATIONS <span className="px-1 text-slate-600">/</span> MUMBAI (MAIN) · DELHI & MAHARASHTRA
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">

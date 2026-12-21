@@ -32,3 +32,13 @@ def test_ml_bridge_maps_maharashtra_drought_to_backend_contract():
     assert validated.hazard_type in ("DROUGHT", "HEAT")
     assert validated.severity_tier == "EMERGENCY"
     assert validated.is_false_alarm_risk is False
+
+
+def test_ml_bridge_maps_mumbai_region():
+    raw = service.simulate_scenario("delhi_flash_flood")
+    raw["location"] = "Mumbai - Dadar / Hindmata (Central Mumbai)"
+    mapped = to_backend_hazard_signal(raw, region="mumbai")
+    validated = HazardSignal.model_validate(mapped)
+    assert validated.region == "mumbai"
+    assert validated.hazard_type == "FLOOD"
+    assert validated.severity_tier == "EMERGENCY"

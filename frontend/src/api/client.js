@@ -24,6 +24,17 @@ let mockLiveAlerts = [...INITIAL_LIVE_ALERTS];
 let mockAuditLogs = [...INITIAL_AUDIT_LOGS];
 let mockRemoteReports = [
   {
+    id: 'rep-seed-mum-1',
+    ward: 'Mumbai - Dadar / Hindmata (Central Mumbai)',
+    region: 'mumbai',
+    lat: 19.0172,
+    lng: 72.8485,
+    report_type: 'ROAD_BLOCKED',
+    note: 'Waterlogging near Hindmata Junction, BEST buses diverting via flyover.',
+    created_offline: false,
+    timestamp: new Date(Date.now() - 12 * 60 * 1000).toISOString(),
+  },
+  {
     id: 'rep-seed-1',
     ward: 'ITO & Yamuna Floodplain (Ward 42)',
     region: 'delhi',
@@ -128,7 +139,7 @@ export async function getPendingApprovals() {
   }
 }
 
-export async function triggerCycle(region = 'delhi') {
+export async function triggerCycle(region = 'mumbai') {
   try {
     const data = await fetchJson(
       '/api/trigger-cycle',
@@ -141,21 +152,38 @@ export async function triggerCycle(region = 'delhi') {
     return { result: data, source: 'LIVE_API' };
   } catch {
     const newThreadId = `thr-live-${region}-${Date.now().toString().slice(-4)}`;
+    const isMum = region === 'mumbai';
     const isMh = region === 'north_maharashtra';
     const generated = {
       thread_id: newThreadId,
       status: 'PENDING_APPROVAL',
       region,
-      ward: isMh ? 'Nashik Panchavati (Ward 08)' : 'Rohini Sector 7 (Ward 21)',
-      hazard_type: isMh ? 'Dry Spell & Thermal Stress' : 'Severe Heatwave & Poor AQI',
+      ward: isMum
+        ? 'Mumbai - Bandra Kurla Complex'
+        : isMh
+        ? 'Nashik Panchavati (Ward 08)'
+        : 'Rohini Sector 7 (Ward 21)',
+      hazard_type: isMum
+        ? 'Monsoon Waterlogging & Coastal Humidity'
+        : isMh
+        ? 'Dry Spell & Thermal Stress'
+        : 'Severe Heatwave & Poor AQI',
       severity_tier: 'EMERGENCY',
-      risk_score: isMh ? 81 : 84,
-      ml_confidence: 0.89,
+      risk_score: isMum ? 84 : isMh ? 81 : 84,
+      ml_confidence: 0.9,
       is_false_alarm_risk: false,
-      raw_metrics: isMh
+      raw_metrics: isMum
+        ? { temp_c: 31.2, rainfall_mm_hr: 58.0, humidity_pct: 91 }
+        : isMh
         ? { temp_c: 43.2, soil_moisture: 0.11, humidity_pct: 21 }
         : { temp_c: 45.1, aqi: 318, humidity_pct: 26 },
-      resident_steps: isMh
+      resident_steps: isMum
+        ? [
+            'Stay on upper floors; switch off ground-floor power if water enters.',
+            'Keep torch, power bank, ORS, and medicines in a waterproof pouch.',
+            'Avoid flooded BKC / Sion roads and call 1916 (BMC) or 112 for rescue.',
+          ]
+        : isMh
         ? [
             'Conserve household water; prioritize drinking and ORS hydration.',
             'Stay indoors between 11:30 and 16:30 IST; dampen window curtains.',
@@ -166,7 +194,13 @@ export async function triggerCycle(region = 'delhi') {
             'Drink ORS or buttermilk every hour and check on elderly neighbors.',
             'Keep windows sealed during afternoon dust peaks; cool down at Rohini Community Hall.',
           ],
-      commuter_steps: isMh
+      commuter_steps: isMum
+        ? [
+            'Check Central/Western Railway status and avoid flooded subways.',
+            'Use elevated Metro lines and wait at station concourses during heavy squalls.',
+            'Do not drive through stalled floodwater; move to high ground.',
+          ]
+        : isMh
         ? [
             'Carry 2L water before highway transit; refill at municipal hydration points.',
             'Avoid midday two-wheeler travel across exposed Nashik-Jalgaon stretches.',
@@ -178,14 +212,18 @@ export async function triggerCycle(region = 'delhi') {
             'Use public piyau stations at Metro gates and ISBT terminals.',
           ],
       coordinator_steps: [
-        'Deploy mobile ORS/hydration teams to transit junctions.',
-        'Confirm ward cooling shelter generator backup is ready.',
-        'Approve and push localized Hindi/Marathi bulletin to Citizen PWA.',
+        'Deploy mobile dewatering / hydration teams to priority transit junctions.',
+        'Confirm ward relief shelter backup power and ORS stocks.',
+        'Approve and push localized Marathi/Hindi/English bulletin to Citizen PWA.',
       ],
-      hindi_summary: isMh
+      hindi_summary: isMum
+        ? 'मुंबई बीकेसी और निचले इलाकों में भारी बारिश व जलभराव का खतरा। सबवे से बचें और सुरक्षित स्थान पर रहें।'
+        : isMh
         ? 'नाशिक पंचवटी में तेज गर्मी (43.2°C) और जल दबाव। दोपहर में छाया में रहें और पानी की बचत करें।'
         : 'दिल्ली में 45.1°C लू और खराब हवा (AQI 318)। दोपहर 12 से 4:30 तक घर के अंदर रहें, मास्क पहनें और ओआरएस लें।',
-      marathi_summary: isMh
+      marathi_summary: isMum
+        ? 'मुंबई बीकेसी आणि सखल भागात मुसळधार पाऊस व पाणी साचण्याचा धोका आहे. सबवे टाळा आणि सुरक्षित राहा.'
+        : isMh
         ? 'नाशिक पंचवटी येथे तीव्र उष्णता (४३.२°C) आणि पाणीटंचाईचा धोका आहे. दुपारी सावलीत राहा व पाणी जपून वापरा.'
         : 'दिल्लीत ४५.१°C उष्णतेची लाट आणि खराब हवा (AQI ३१८). दुपारी घराबाहेर पडणे टाळा व मास्क वापरा.',
       timestamp: new Date().toISOString(),
@@ -278,7 +316,7 @@ export async function getAuditLog() {
 }
 
 export async function submitCitizenReport(reportInput) {
-  const coords = WARD_COORDINATES[reportInput.ward] || { lat: 28.6289, lng: 77.2414, region: 'delhi' };
+  const coords = WARD_COORDINATES[reportInput.ward] || { lat: 19.0178, lng: 72.8478, region: 'mumbai' };
   const payload = {
     id: reportInput.id || `rep-${Date.now()}`,
     ward: reportInput.ward,
