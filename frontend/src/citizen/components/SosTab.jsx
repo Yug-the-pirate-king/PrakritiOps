@@ -354,7 +354,28 @@ export default function SosTab({
 
   return (
     <div className="space-y-4">
-      {/* Pulsing Crimson SOS Radar Hero */}
+      {/* SOS Flash Beacon on Top */}
+      <section className="rounded-3xl border border-amber-200 bg-gradient-to-b from-amber-50 to-white p-4 shadow-sm">
+        <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+          <span>Visual &amp; Audio Beacon</span>
+          <span className="font-mono font-black tracking-widest text-rose-700">
+            · · · — — — · · ·
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setFlashing(true)}
+          className="mt-2.5 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800 active:scale-95"
+        >
+          <Flashlight size={18} aria-hidden="true" /> {s.flashSos}
+        </button>
+        <p className="mt-2 text-xs text-slate-600">{s.flashHint}</p>
+        <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-amber-800">
+          <TriangleAlert size={12} aria-hidden="true" /> {s.flashWarning}
+        </p>
+      </section>
+
+      {/* Important Emergency Call Numbers Below SOS Flash */}
       <section className="rounded-3xl border border-rose-200 bg-gradient-to-b from-rose-50 to-white p-5 text-center shadow-sm">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-rose-700">
           <Radio size={12} className="animate-pulse" />
@@ -684,10 +705,11 @@ export default function SosTab({
       </section>
 
       <button
+        type="button"
         onClick={handleSafe}
-        className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 px-4 py-3.5 text-base font-black text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[.99]"
+        className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-emerald-700 px-4 py-3.5 text-base font-black text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-800 active:scale-[.99]"
       >
-        <ShieldCheck size={20} /> {s.imSafe}
+        <ShieldCheck size={20} aria-hidden="true" /> {s.imSafe}
       </button>
       {safeDone && (
         <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
@@ -695,25 +717,6 @@ export default function SosTab({
           {s.imSafeDone}
         </p>
       )}
-
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-          <span>Visual &amp; Audio Beacon</span>
-          <span className="font-mono font-black tracking-widest text-rose-600">
-            · · · — — — · · ·
-          </span>
-        </div>
-        <button
-          onClick={() => setFlashing(true)}
-          className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-slate-800 active:scale-95"
-        >
-          <Flashlight size={18} /> {s.flashSos}
-        </button>
-        <p className="mt-2 text-xs text-slate-600">{s.flashHint}</p>
-        <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-700">
-          <TriangleAlert size={12} /> {s.flashWarning}
-        </p>
-      </section>
 
       {flashing && <SosFlasher s={s} onClose={() => setFlashing(false)} />}
     </div>
