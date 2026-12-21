@@ -150,7 +150,7 @@ export default function CitizenApp() {
     }
     try {
       const coords = userLat != null && userLng != null ? { lat: userLat, lng: userLng } : null;
-      const requests = await fetchNearbyHelp(region, coords, 3000, DEFAULT_WARD[region]);
+      const requests = await fetchNearbyHelp(region, coords, 5000, DEFAULT_WARD[region]);
       setNearbyHelpRequests(requests);
       const ownIds = readStoredIdSet('po.nearby.own');
       const respondedIds = readStoredIdSet('po.nearby.responded');

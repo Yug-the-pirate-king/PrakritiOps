@@ -10,12 +10,12 @@ export default function BrandLogo({ className = 'h-9 w-9' }) {
     >
       <defs>
         <linearGradient id="po-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#2563EB" />
-          <stop offset="100%" stopColor="#0EA5E9" />
+          <stop offset="0%" stopColor="#EF4444" />
+          <stop offset="100%" stopColor="#B91C1C" />
         </linearGradient>
         <linearGradient id="po-shield" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#E0F2FE" />
+          <stop offset="100%" stopColor="#FEE2E2" />
         </linearGradient>
       </defs>
       <rect width="64" height="64" rx="16" fill="url(#po-bg)" />
@@ -38,7 +38,7 @@ export default function BrandLogo({ className = 'h-9 w-9' }) {
         strokeLinejoin="round"
       />
       {/* Live Alert Beacon */}
-      <circle cx="48" cy="16" r="5.5" fill="#FF3B30" stroke="#FFFFFF" strokeWidth="2" />
+      <circle cx="48" cy="16" r="5.5" fill="#10B981" stroke="#FFFFFF" strokeWidth="2" />
     </svg>
   );
 }
