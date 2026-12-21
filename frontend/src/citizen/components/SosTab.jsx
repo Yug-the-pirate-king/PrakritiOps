@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Bluetooth,
   CheckCircle2,
   Clock3,
   Flashlight,
@@ -9,10 +10,17 @@ import {
   Radio,
   RefreshCw,
   Send,
+  Share2,
   ShieldCheck,
   TriangleAlert,
   Users,
 } from 'lucide-react';
+import {
+  buildRelayPacket,
+  isWebBluetoothSupported,
+  sendViaBluetoothGatt,
+  shareOfflineViaDevice,
+} from '../lib/bluetoothRelay.js';
 import { fetchNearbyHelp, respondToNearbyHelp } from '../lib/citizenApi.js';
 
 const NUMBERS = [
@@ -162,6 +170,7 @@ export default function SosTab({
   online,
   region,
   ward,
+  onShowRoute,
   initialNearbyHelpRequests = [],
 }) {
   const [flashing, setFlashing] = useState(false);
@@ -178,6 +187,33 @@ export default function SosTab({
   const [respondingId, setRespondingId] = useState('');
   const [myRequestIds, setMyRequestIds] = useState(() => readStoredIds('po.nearby.own'));
   const [respondedIds, setRespondedIds] = useState(() => readStoredIds('po.nearby.responded'));
+  const [btBusy, setBtBusy] = useState(false);
+  const [btStatus, setBtStatus] = useState(null);
+
+  const sendBluetoothSos = async () => {
+    setBtBusy(true);
+    setBtStatus(null);
+    const packet = buildRelayPacket({
+      type: 'SOS',
+      region,
+      ward: region === 'MAHARASHTRA' ? 'North Maharashtra' : 'Mumbai',
+      note: helpMessage,
+    });
+    const res = await sendViaBluetoothGatt(packet);
+    setBtStatus(res);
+    setBtBusy(false);
+  };
+
+  const shareBluetoothSos = async () => {
+    const packet = buildRelayPacket({
+      type: 'SOS',
+      region,
+      ward: region === 'MAHARASHTRA' ? 'North Maharashtra' : 'Mumbai',
+      note: helpMessage,
+    });
+    const res = await shareOfflineViaDevice(packet);
+    setBtStatus(res);
+  };
 
   useEffect(() => {
     setNearbyRequests(initialNearbyHelpRequests);
@@ -459,6 +495,60 @@ export default function SosTab({
               {s.radioOffline}
             </p>
           )}
+
+          {/* Offline Bluetooth BLE & Device Share Relay */}
+          <div className="mt-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Bluetooth size={16} className="text-indigo-700" aria-hidden="true" />
+                <span className="text-xs font-extrabold text-indigo-950">
+                  Offline Bluetooth Relay
+                </span>
+              </div>
+              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-indigo-700 ring-1 ring-indigo-200">
+                No Internet Needed
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-indigo-900/80">
+              Send your SOS message over Web Bluetooth (BLE GATT beacons/relays) or share via OS Bluetooth / Quick Share when offline.
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={btBusy}
+                onClick={sendBluetoothSos}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-3 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-indigo-800 disabled:opacity-50"
+              >
+                <Bluetooth size={14} aria-hidden="true" />
+                {btBusy
+                  ? 'Scanning BLE…'
+                  : isWebBluetoothSupported()
+                  ? 'Send via Bluetooth (BLE)'
+                  : 'Bluetooth (BLE)'}
+              </button>
+              <button
+                type="button"
+                onClick={shareBluetoothSos}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-extrabold text-indigo-800 transition hover:bg-indigo-50"
+              >
+                <Share2 size={14} aria-hidden="true" />
+                OS Bluetooth / Share
+              </button>
+            </div>
+            {btStatus && (
+              <p
+                role="status"
+                aria-live="polite"
+                className={`mt-2.5 rounded-xl px-3 py-2 text-xs font-semibold leading-relaxed ${
+                  btStatus.ok
+                    ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : 'border border-amber-200 bg-amber-50 text-amber-900'
+                }`}
+              >
+                {btStatus.message}
+              </p>
+            )}
+          </div>
           {nearbyError && (
             <p role="alert" className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
               {nearbyError}
@@ -504,17 +594,18 @@ export default function SosTab({
                       <div className="flex flex-wrap items-center gap-2">
                         {!isMine && (
                           <>
-                            {request.distance_m != null && (
-                              <a
-                                href={`https://www.google.com/maps/dir/?api=1&destination=${request.lat},${request.lng}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50"
-                              >
-                                <Navigation size={13} aria-hidden="true" />
-                                {s.radioDirections}
-                              </a>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => onShowRoute?.({
+                                lat: request.lat,
+                                lng: request.lng,
+                                label: request.ward,
+                              })}
+                              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60"
+                            >
+                              <Navigation size={13} aria-hidden="true" />
+                              {s.radioDirections}
+                            </button>
                             <button
                               type="button"
                               disabled={!online || alreadyResponded || respondingId === request.id}

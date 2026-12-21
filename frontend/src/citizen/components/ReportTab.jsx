@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { MapPin, Send, Clock, Check, RefreshCw } from 'lucide-react';
+import { Bluetooth, Check, Clock, MapPin, RefreshCw, Send, Share2 } from 'lucide-react';
+import {
+  buildRelayPacket,
+  sendViaBluetoothGatt,
+  shareOfflineViaDevice,
+} from '../lib/bluetoothRelay.js';
 
 const TYPES = [
   'ROAD_FLOODED',
@@ -28,6 +33,27 @@ export default function ReportTab({ s, lang, role, region, defaultWard, queue, o
     userCoords ? { lat: userCoords.lat, lng: userCoords.lng } : null,
   );
   const [saved, setSaved] = useState(false);
+  const [btStatus, setBtStatus] = useState(null);
+  const [btBusy, setBtBusy] = useState(false);
+
+  const relayLatestReport = async (mode) => {
+    const latest = reports[0] || { type, ward, note, region };
+    const packet = buildRelayPacket({
+      type: latest.type || type,
+      ward: latest.ward || ward,
+      note: latest.note || note || s.types[latest.type || type],
+      region: latest.region || region,
+    });
+    if (mode === 'ble') {
+      setBtBusy(true);
+      const res = await sendViaBluetoothGatt(packet);
+      setBtStatus(res);
+      setBtBusy(false);
+    } else {
+      const res = await shareOfflineViaDevice(packet);
+      setBtStatus(res);
+    }
+  };
 
   useEffect(() => {
     if (userCoords && !loc) {
@@ -158,6 +184,46 @@ export default function ReportTab({ s, lang, role, region, defaultWard, queue, o
             </button>
           )}
         </div>
+
+        {(!online || pending > 0) && (
+          <div className="mb-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3">
+            <p className="text-xs font-bold text-indigo-950">
+              Offline? Send your queued report via Bluetooth or Nearby Share:
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={btBusy}
+                onClick={() => relayLatestReport('ble')}
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-indigo-800 disabled:opacity-50"
+              >
+                <Bluetooth size={13} aria-hidden="true" />
+                {btBusy ? 'Scanning…' : 'Bluetooth (BLE)'}
+              </button>
+              <button
+                type="button"
+                onClick={() => relayLatestReport('share')}
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-bold text-indigo-800 transition hover:bg-indigo-50"
+              >
+                <Share2 size={13} aria-hidden="true" />
+                OS Share
+              </button>
+            </div>
+            {btStatus && (
+              <p
+                role="status"
+                aria-live="polite"
+                className={`mt-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold ${
+                  btStatus.ok
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'bg-amber-50 text-amber-900'
+                }`}
+              >
+                {btStatus.message}
+              </p>
+            )}
+          </div>
+        )}
 
         {reports.length === 0 ? (
           <p className="text-xs text-slate-500">No ground reports submitted yet.</p>
