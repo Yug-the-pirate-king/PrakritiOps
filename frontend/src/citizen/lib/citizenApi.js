@@ -211,13 +211,13 @@ export async function fetchNearbyHelp(regionKey, coords, radiusM = 3000) {
   if (!coords || !Number.isFinite(coords.lat) || !Number.isFinite(coords.lng)) {
     throw new Error('LOCATION_REQUIRED');
   }
-  const upper = String(regionKey || 'DELHI').toUpperCase();
+  const upper = String(regionKey || 'MUMBAI').toUpperCase();
   const region =
-    upper === 'MUMBAI'
-      ? 'mumbai'
-      : upper === 'MAHARASHTRA' || upper === 'NORTH_MAHARASHTRA'
+    upper === 'MAHARASHTRA' || upper === 'NORTH_MAHARASHTRA'
       ? 'north_maharashtra'
-      : 'delhi';
+      : upper === 'DELHI'
+      ? 'delhi'
+      : 'mumbai';
   const params = new URLSearchParams({
     region,
     lat: String(coords.lat),
@@ -280,15 +280,15 @@ export async function postCitizenReport(report) {
     report.note || '',
   ].filter(Boolean);
 
-  const upperRegion = String(report.region || 'DELHI').toUpperCase();
-  const region = upperRegion === 'MUMBAI'
-    ? 'mumbai'
-    : upperRegion === 'MAHARASHTRA' || upperRegion === 'NORTH_MAHARASHTRA'
+  const upperRegion = String(report.region || 'MUMBAI').toUpperCase();
+  const region = upperRegion === 'MAHARASHTRA' || upperRegion === 'NORTH_MAHARASHTRA'
     ? 'north_maharashtra'
-    : 'delhi';
+    : upperRegion === 'DELHI'
+    ? 'delhi'
+    : 'mumbai';
   const payload = {
     id: String(report.client_id || report.id || `rep-${Date.now()}`),
-    ward: String(report.ward || 'Delhi NCR').trim() || 'Delhi NCR',
+    ward: String(report.ward || 'Mumbai').trim() || 'Mumbai',
     report_type: mappedType,
     region,
     lat: shareWithNearby ? Number(report.lat) : null,

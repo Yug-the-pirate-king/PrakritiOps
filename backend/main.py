@@ -609,12 +609,10 @@ def create_app(
     @app.get("/api/citizen/nearby-help", response_model=list[NearbyHelpRequest])
     def nearby_help(
         region: Region,
-        lat: float | None = Query(default=None, ge=-90, le=90),
-        lng: float | None = Query(default=None, ge=-180, le=180),
+        lat: float = Query(ge=-90, le=90),
+        lng: float = Query(ge=-180, le=180),
         radius_m: int = Query(default=3000, ge=250, le=5000),
     ) -> list[NearbyHelpRequest]:
-        if (lat is None) != (lng is None):
-            raise HTTPException(status_code=422, detail="lat and lng must be supplied together")
         return service().store.list_nearby_help(
             region=region,
             lat=lat,

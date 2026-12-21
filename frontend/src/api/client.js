@@ -531,11 +531,20 @@ export async function getNearbyHelp({
   if (!isNetworkAvailable()) {
     return { requests: [], source: 'OFFLINE' };
   }
-  const params = new URLSearchParams({ region, radius_m: String(radius_m) });
-  if (Number.isFinite(lat) && Number.isFinite(lng)) {
-    params.set('lat', String(lat));
-    params.set('lng', String(lng));
-  }
+  const regionCenters = {
+    mumbai: { lat: 19.0178, lng: 72.8478 },
+    delhi: { lat: 28.6448, lng: 77.2167 },
+    north_maharashtra: { lat: 21.0077, lng: 75.5626 },
+  };
+  const center = regionCenters[region] || regionCenters.mumbai;
+  const queryLat = Number.isFinite(lat) ? lat : center.lat;
+  const queryLng = Number.isFinite(lng) ? lng : center.lng;
+  const params = new URLSearchParams({
+    region,
+    lat: String(queryLat),
+    lng: String(queryLng),
+    radius_m: String(radius_m),
+  });
   try {
     const data = await fetchJson(`/api/citizen/nearby-help?${params}`);
     return { requests: Array.isArray(data) ? data : data.requests || [], source: 'LIVE_API' };

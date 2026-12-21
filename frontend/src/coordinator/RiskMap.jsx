@@ -7,7 +7,6 @@ import { useCurrentLocation } from '../citizen/lib/hooks';
 
 const REGIONS = {
   mumbai: { label: 'Mumbai (Main)', center: [19.045, 72.855], zoom: 12 },
-  delhi: { label: 'Delhi NCR', center: [28.6448, 77.2167], zoom: 11 },
   north_maharashtra: { label: 'North Maharashtra (Jalgaon / Nashik)', center: [20.65, 74.7], zoom: 8 },
 };
 
@@ -82,9 +81,6 @@ function resolveWardCoords(ward, region, rawMetrics) {
   if (lower.includes('nashik')) {
     return { lat: 20.0084, lng: 73.7924 };
   }
-  if (lower.includes('demo sensor') || lower.includes('anand')) {
-    return { lat: 28.6469, lng: 77.316 };
-  }
   return { lat: 19.0178, lng: 72.8478 };
 }
 
@@ -96,10 +92,12 @@ export default function RiskMap({
   citizenReports,
   nearbyHelpRequests = [],
 }) {
-  const allAlerts = [...pendingApprovals, ...liveAlerts];
+  const allAlerts = [...pendingApprovals, ...liveAlerts].filter((a) => a.region !== 'delhi');
   const mapReports = [
-    ...citizenReports.filter((report) => !report.share_with_nearby),
-    ...nearbyHelpRequests.map((request) => ({
+    ...citizenReports.filter((report) => !report.share_with_nearby && report.region !== 'delhi'),
+    ...nearbyHelpRequests
+      .filter((request) => request.region !== 'delhi')
+      .map((request) => ({
       id: `nearby-${request.id}`,
       ward: request.ward,
       region: request.region,
@@ -203,9 +201,7 @@ export default function RiskMap({
                 <Popup>
                   <div className="text-xs text-slate-900">
                     <div className="font-bold text-blue-700">Your Current Location</div>
-                    <div>
-                      {userCoords.lat.toFixed(5)}°N, {userCoords.lng.toFixed(5)}°E
-                    </div>
+                    <div>Mumbai map centered here</div>
                   </div>
                 </Popup>
               </Marker>

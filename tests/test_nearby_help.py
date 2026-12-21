@@ -129,4 +129,10 @@ def test_nearby_help_cannot_be_shared_without_opt_in_or_valid_location(tmp_path)
         )
         assert no_consent.status_code == 200
         assert missing_location.status_code == 422
-        assert client.get("/api/citizen/nearby-help", params={"region": "mumbai"}).json() == []
+        assert client.get(
+            "/api/citizen/nearby-help", params={"region": "mumbai"}
+        ).status_code == 422
+        assert client.get(
+            "/api/citizen/nearby-help",
+            params={"region": "mumbai", "lat": 19.076, "lng": 72.878},
+        ).json() == []

@@ -13,7 +13,7 @@ import {
   UserCheck,
   WifiOff,
 } from 'lucide-react';
-import CitizenMap, { REGION_CENTERS } from './citizen/components/CitizenMap';
+import CitizenMap from './citizen/components/CitizenMap';
 import { useAlerts, useCurrentLocation, useOnline } from './citizen/lib/hooks';
 
 const FLOW_STEPS = [
@@ -77,7 +77,6 @@ export default function OverviewPage() {
   const online = useOnline();
   const { alerts, shelters } = useAlerts(online);
   const { coords: userCoords, status: locationStatus, refreshLocation } = useCurrentLocation();
-  const activeCoords = userCoords || REGION_CENTERS.MUMBAI;
 
   return (
     <div className="min-h-[calc(100vh-3.5rem)] bg-[#F1F5F9] text-slate-900">
@@ -136,9 +135,8 @@ export default function OverviewPage() {
                       <p className="truncate text-xs font-bold text-slate-900">
                         {userCoords ? 'Mumbai Map · Your Current Location' : 'Mumbai Map · Default Center'}
                       </p>
-                      <p className="tabular-nums text-[11px] text-slate-500">
-                        {activeCoords.lat.toFixed(4)}°N, {activeCoords.lng.toFixed(4)}°E
-                        {userCoords?.accuracy ? ` (±${userCoords.accuracy}m)` : ''}
+                      <p className="text-[11px] text-slate-500">
+                        {userCoords ? 'Using live browser location' : 'Mumbai, Maharashtra'}
                       </p>
                     </div>
                   </div>

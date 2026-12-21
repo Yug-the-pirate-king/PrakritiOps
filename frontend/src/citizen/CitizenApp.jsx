@@ -1,5 +1,5 @@
 // PrakritiOps — Dribbble Map-First Citizen Safety & SOS PWA
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AudioLines,
   Bell,
@@ -33,7 +33,6 @@ import {
 
 const DEFAULT_WARD = {
   MUMBAI: 'Mumbai - Dadar / Hindmata (Central Mumbai)',
-  DELHI: 'Ward 12 (demo)',
   MAHARASHTRA: 'Jalgaon Rural (demo)',
 };
 
@@ -41,6 +40,12 @@ export default function CitizenApp() {
   const [lang, setLang] = usePersistentState('po.lang.v2', 'en');
   const [role, setRole] = usePersistentState('po.role', 'resident');
   const [region, setRegion] = usePersistentState('po.region.v2', 'MUMBAI');
+
+  useEffect(() => {
+    if (region !== 'MUMBAI' && region !== 'MAHARASHTRA') {
+      setRegion('MUMBAI');
+    }
+  }, [region, setRegion]);
   const [activeSheet, setActiveSheet] = useState('alerts'); // 'alerts' | 'shelters' | 'report' | 'sos' | 'settings' | null
   const [checkInSaved, setCheckInSaved] = useState(false);
   const [quickFlash, setQuickFlash] = useState(false);
@@ -68,7 +73,7 @@ export default function CitizenApp() {
       region,
       ward: DEFAULT_WARD[region],
       note: userCoords
-        ? `Checked in safe from GPS (${userCoords.lat}, ${userCoords.lng})`
+        ? 'Checked in safe from current location'
         : 'Checked in safe via 1-tap Check In button',
       lat: activeCoords.lat,
       lng: activeCoords.lng,
@@ -155,8 +160,7 @@ export default function CitizenApp() {
                 <span>Hi, {role === 'commuter' ? s.commuter : s.resident}</span>
               </div>
               <div className="text-[11px] font-semibold text-slate-500">
-                {region === 'MUMBAI' ? s.mumbai : region === 'DELHI' ? s.delhi : s.maharashtra} ·{' '}
-                {lang.toUpperCase()}
+                {region === 'MAHARASHTRA' ? s.maharashtra : s.mumbai} · {lang.toUpperCase()}
               </div>
             </div>
           </button>
@@ -194,9 +198,7 @@ export default function CitizenApp() {
               <span>{userCoords ? `Your Current Location · ${region === 'MUMBAI' ? 'Mumbai' : dailyStatus?.ward || region}` : dailyStatus?.ward || centerCfg.label}</span>
             </div>
             <div className="tabular-nums text-[11px] font-medium text-slate-500">
-              {userCoords ? 'GPS: ' : 'Mumbai Default: '}
-              {activeCoords.lat.toFixed(4)}°N, {activeCoords.lng.toFixed(4)}°E
-              {userCoords?.accuracy ? ` (±${userCoords.accuracy}m)` : ''} · {dailyStatus?.temp_c ?? 31.8}°C · AQI {Math.round(dailyStatus?.aqi ?? 114)}
+              {userCoords ? 'Current location active' : 'Mumbai'} · {dailyStatus?.temp_c ?? 31.8}°C · AQI {Math.round(dailyStatus?.aqi ?? 114)}
             </div>
           </div>
           <div className="flex items-center gap-1.5">
@@ -317,7 +319,6 @@ export default function CitizenApp() {
                 <div className="grid grid-cols-1 gap-2">
                   {[
                     { id: 'MUMBAI', label: s.mumbai },
-                    { id: 'DELHI', label: s.delhi },
                     { id: 'MAHARASHTRA', label: s.maharashtra },
                   ].map((r) => (
                     <button

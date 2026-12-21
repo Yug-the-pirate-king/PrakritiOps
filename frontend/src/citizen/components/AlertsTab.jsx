@@ -225,7 +225,7 @@ export default function AlertsTab({
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              {region === 'MUMBAI' ? s.mumbai : region === 'DELHI' ? s.delhi : s.maharashtra}
+              {region === 'MAHARASHTRA' ? s.maharashtra : s.mumbai}
             </span>
             <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
               {s.alertCount(visible.length)}

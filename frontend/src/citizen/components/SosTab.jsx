@@ -4,6 +4,7 @@ import {
   Clock3,
   Flashlight,
   MapPin,
+  Navigation,
   Phone,
   Radio,
   RefreshCw,
@@ -132,7 +133,7 @@ function responderToken(requestId) {
   try {
     let token = localStorage.getItem(key);
     if (!token) {
-      token = crypto.randomUUID
+      token = typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
         : `neighbor-${Date.now()}-${Math.random().toString(16).slice(2)}`;
       localStorage.setItem(key, token);
@@ -190,7 +191,7 @@ export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
     setNearbyError('');
     try {
       const result = await fetchNearbyHelp(region, location, 3000);
-      setNearbyRequests(result.filter((request) => !myRequestIds.has(request.id)));
+      setNearbyRequests(result);
     } catch {
       setNearbyError(s.radioFeedUnavailable);
     } finally {
@@ -452,14 +453,22 @@ export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
           {nearbyRequests.length > 0 && (
             <ul className="mt-3 space-y-2.5">
               {nearbyRequests.map((request) => {
+                const isMine = myRequestIds.has(request.id);
                 const alreadyResponded = respondedIds.has(request.id);
                 return (
                   <li key={request.id} className="rounded-2xl border border-rose-100 bg-rose-50/55 p-3.5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-[10px] font-extrabold uppercase tracking-wide text-rose-700">
-                          {request.ward}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-[10px] font-extrabold uppercase tracking-wide text-rose-700">
+                            {request.ward}
+                          </p>
+                          {isMine && (
+                            <span className="rounded-full bg-white px-2 py-0.5 text-[9px] font-extrabold text-blue-700 ring-1 ring-blue-200">
+                              {s.radioYourRequest}
+                            </span>
+                          )}
+                        </div>
                         <p className="mt-1 break-words text-sm font-semibold leading-relaxed text-slate-900">
                           {request.message}
                         </p>
@@ -473,22 +482,37 @@ export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
                         <Users size={13} />
                         {s.radioResponseCount(request.responder_count || 0)}
                       </span>
-                      <button
-                        type="button"
-                        disabled={!online || alreadyResponded || respondingId === request.id}
-                        onClick={() => offerHelp(request)}
-                        className={`min-h-9 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
-                          alreadyResponded
-                            ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-900 text-white hover:bg-slate-700'
-                        } disabled:cursor-not-allowed disabled:opacity-60`}
-                      >
-                        {alreadyResponded
-                          ? s.radioResponded
-                          : respondingId === request.id
-                          ? s.radioSending
-                          : s.radioRespond}
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!isMine && (
+                          <>
+                            <a
+                              href={`https://www.google.com/maps/dir/?api=1&destination=${request.lat},${request.lng}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-h-9 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+                            >
+                              <Navigation size={13} />
+                              {s.radioDirections}
+                            </a>
+                            <button
+                              type="button"
+                              disabled={!online || alreadyResponded || respondingId === request.id}
+                              onClick={() => offerHelp(request)}
+                              className={`min-h-9 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                                alreadyResponded
+                                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                                  : 'bg-slate-900 text-white hover:bg-slate-700'
+                              } disabled:cursor-not-allowed disabled:opacity-60`}
+                            >
+                              {alreadyResponded
+                                ? s.radioResponded
+                                : respondingId === request.id
+                                ? s.radioSending
+                                : s.radioRespond}
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </li>
                 );

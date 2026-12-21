@@ -124,7 +124,7 @@ export default function ReportTab({ s, lang, role, region, defaultWard, queue, o
         >
           <MapPin size={15} className="text-blue-600" />
           {loc && typeof loc === 'object'
-            ? `${s.locationAdded} (${loc.lat}, ${loc.lng})`
+            ? s.locationAdded
             : loc === 'error'
             ? s.locationFailed
             : loc === 'loading'

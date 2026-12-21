@@ -35,9 +35,6 @@ const SCENARIOS = [
   { value: 'mumbai_flash_flood', label: 'Mumbai Flash Flood (Dadar / Hindmata)' },
   { value: 'mumbai_false_alarm', label: 'Mumbai False-Alarm Sensor Spike (Andheri 195mm @ 21% RH)' },
   { value: 'mumbai_heat_humidity', label: 'Mumbai Coastal Heat & Humidity (BKC 48.6°C HI)' },
-  { value: 'delhi_flash_flood', label: 'Delhi Flash Flood (Minto Bridge / ITO)' },
-  { value: 'delhi_false_alarm', label: 'Delhi False-Alarm Sensor Spike (198mm @ 22% RH)' },
-  { value: 'delhi_aqi_heatwave', label: 'Delhi Severe AQI & Heatwave (PM2.5 245 / 44.2°C)' },
   { value: 'maharashtra_water_crisis', label: 'North Maharashtra Water Crisis (Jalgaon 44.5°C)' },
 ];
 
@@ -46,7 +43,7 @@ function coordinatorResponderId() {
   try {
     let id = localStorage.getItem(key);
     if (!id) {
-      id = crypto.randomUUID
+      id = typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
         : `coord-${Date.now()}-${Math.random().toString(16).slice(2)}`;
       localStorage.setItem(key, id);
@@ -98,12 +95,10 @@ export default function CoordinatorApp({ isOnline }) {
     try {
       setSelectedScenario(scenarioId);
       await chaosSimulate(scenarioId);
-      if (scenarioId.startsWith('mumbai_')) {
-        setActiveRegion('mumbai');
-      } else if (scenarioId === 'maharashtra_water_crisis') {
+      if (scenarioId === 'maharashtra_water_crisis') {
         setActiveRegion('north_maharashtra');
       } else {
-        setActiveRegion('delhi');
+        setActiveRegion('mumbai');
       }
       await refreshAll();
     } finally {
@@ -167,7 +162,7 @@ export default function CoordinatorApp({ isOnline }) {
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-emerald-700">
-            RESPONSE OPERATIONS <span className="px-1 text-slate-400">/</span> MUMBAI (MAIN) · DELHI &amp; MAHARASHTRA
+            RESPONSE OPERATIONS <span className="px-1 text-slate-400">/</span> MUMBAI (MAIN) · NORTH MAHARASHTRA
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
@@ -232,10 +227,10 @@ export default function CoordinatorApp({ isOnline }) {
           <button
             type="button"
             disabled={loading}
-            onClick={() => runScenario('delhi_aqi_heatwave')}
+            onClick={() => runScenario('maharashtra_water_crisis')}
             className="rounded-full border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-bold text-sky-800 transition hover:bg-sky-100 disabled:opacity-50"
           >
-            3. Simulate Delhi Severe AQI + Heat
+            3. Simulate Maharashtra Water Crisis (Jalgaon)
           </button>
         </div>
 
@@ -294,7 +289,7 @@ export default function CoordinatorApp({ isOnline }) {
           {
             label: 'Nearby SOS',
             value: nearbyHelpRequests.length,
-            detail: 'Opt-in · expires in 30 minutes',
+            detail: 'Opt-in · 3 km · expires in 30 minutes',
             icon: Radio,
             color: 'text-rose-700',
             accent: 'border border-rose-200 bg-rose-50',
@@ -344,7 +339,7 @@ export default function CoordinatorApp({ isOnline }) {
                 </span>
               </div>
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600">
-                Opt-in SOS requests with an approximate pin. Nearby responses are anonymous; keep 112 as the first call for emergencies.
+                Opt-in SOS requests within 3 km of this region center. Pins are approximate, responses are anonymous, and 112 remains the emergency line.
               </p>
             </div>
           </div>

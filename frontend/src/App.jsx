@@ -82,7 +82,7 @@ export default function App() {
                   PrakritiOps
                 </div>
                 <div className="hidden truncate text-[11px] font-medium text-slate-500 sm:block">
-                  Mumbai Primary · Delhi &amp; North Maharashtra
+                  Mumbai Primary · North Maharashtra
                 </div>
               </div>
             </div>

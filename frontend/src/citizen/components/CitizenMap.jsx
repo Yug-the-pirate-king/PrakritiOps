@@ -5,7 +5,6 @@ import { Compass, Minus, Plus } from 'lucide-react';
 
 export const REGION_CENTERS = {
   MUMBAI: { lat: 19.0760, lng: 72.8777, zoom: 12, label: 'Mumbai, Maharashtra' },
-  DELHI: { lat: 28.6315, lng: 77.2167, zoom: 12, label: 'Connaught Place, Delhi NCR' },
   MAHARASHTRA: { lat: 21.0077, lng: 75.5626, zoom: 11, label: 'Jalgaon, North Maharashtra' },
 };
 
@@ -146,14 +145,7 @@ export default function CitizenMap({
               <Popup>
                 <div className="text-xs text-slate-900">
                   <div className="font-bold text-blue-700">Your Current Location</div>
-                  <div className="text-slate-600">
-                    {userCoords.lat.toFixed(5)}°N, {userCoords.lng.toFixed(5)}°E
-                  </div>
-                  {userCoords.accuracy ? (
-                    <div className="text-[11px] text-slate-500">
-                      GPS accuracy: ±{userCoords.accuracy}m
-                    </div>
-                  ) : null}
+                  <div className="text-slate-600">Using live browser location</div>
                 </div>
               </Popup>
             </Marker>
@@ -163,9 +155,7 @@ export default function CitizenMap({
             <Popup>
               <div className="text-xs text-slate-900">
                 <div className="font-bold">{centerCfg.label}</div>
-                <div className="text-slate-600">
-                  {centerCfg.lat.toFixed(4)}°N, {centerCfg.lng.toFixed(4)}°E
-                </div>
+                <div className="text-slate-600">Default Mumbai center</div>
               </div>
             </Popup>
           </Marker>

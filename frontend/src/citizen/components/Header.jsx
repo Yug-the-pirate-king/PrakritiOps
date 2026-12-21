@@ -82,7 +82,6 @@ export default function Header({ s, role, setRole, lang, setLang, region, setReg
           className="min-h-11 w-full rounded-xl border border-white/[0.08] bg-white/[0.045] px-3 py-2 text-sm font-semibold text-white outline-none transition focus:ring-2 focus:ring-emerald-300/60"
         >
           <option value="MUMBAI">{s.mumbai}</option>
-          <option value="DELHI">{s.delhi}</option>
           <option value="MAHARASHTRA">{s.maharashtra}</option>
         </select>
       </div>
