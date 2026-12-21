@@ -1,5 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Flashlight, Phone, Radio, ShieldCheck, TriangleAlert } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock3,
+  Flashlight,
+  MapPin,
+  Phone,
+  Radio,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  TriangleAlert,
+  Users,
+} from 'lucide-react';
+import { fetchNearbyHelp, respondToNearbyHelp } from '../lib/citizenApi.js';
 
 const NUMBERS = [
   { num: '108', key: 'n108', style: 'border-rose-200 bg-rose-50 text-rose-700' },
@@ -98,9 +111,157 @@ export function SosFlasher({ s, onClose }) {
   );
 }
 
-export default function SosTab({ s, onImSafe }) {
+function readStoredIds(key) {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(key) || '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
+function storeIds(key, ids) {
+  try {
+    localStorage.setItem(key, JSON.stringify([...ids]));
+  } catch {
+    /* Storage may be disabled; current-session state still works. */
+  }
+}
+
+function responderToken(requestId) {
+  const key = `prakritiops-help-responder:${requestId}`;
+  try {
+    let token = localStorage.getItem(key);
+    if (!token) {
+      token = crypto.randomUUID
+        ? crypto.randomUUID()
+        : `neighbor-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      localStorage.setItem(key, token);
+    }
+    return token;
+  } catch {
+    return `neighbor-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+}
+
+export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
   const [flashing, setFlashing] = useState(false);
   const [safeDone, setSafeDone] = useState(false);
+  const [shareConsent, setShareConsent] = useState(false);
+  const [helpMessage, setHelpMessage] = useState('');
+  const [helpCoords, setHelpCoords] = useState(null);
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [shareState, setShareState] = useState('');
+  const [nearbyRequests, setNearbyRequests] = useState([]);
+  const [nearbyEnabled, setNearbyEnabled] = useState(false);
+  const [nearbyLoading, setNearbyLoading] = useState(false);
+  const [nearbyError, setNearbyError] = useState('');
+  const [respondingId, setRespondingId] = useState('');
+  const [myRequestIds, setMyRequestIds] = useState(() => readStoredIds('po.nearby.own'));
+  const [respondedIds, setRespondedIds] = useState(() => readStoredIds('po.nearby.responded'));
+
+  const acquireLocation = () =>
+    new Promise((resolve) => {
+      if (!navigator.geolocation) {
+        resolve(null);
+        return;
+      }
+      setLocationBusy(true);
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const location = {
+            lat: Number(position.coords.latitude.toFixed(5)),
+            lng: Number(position.coords.longitude.toFixed(5)),
+          };
+          setHelpCoords(location);
+          setLocationBusy(false);
+          resolve(location);
+        },
+        () => {
+          setLocationBusy(false);
+          resolve(null);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+      );
+    });
+
+  const refreshNearby = async (location = helpCoords) => {
+    if (!location || !online) return;
+    setNearbyLoading(true);
+    setNearbyError('');
+    try {
+      const result = await fetchNearbyHelp(region, location, 3000);
+      setNearbyRequests(result.filter((request) => !myRequestIds.has(request.id)));
+    } catch {
+      setNearbyError(s.radioFeedUnavailable);
+    } finally {
+      setNearbyLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!nearbyEnabled || !online || !helpCoords) return undefined;
+    refreshNearby(helpCoords);
+    const timer = window.setInterval(() => refreshNearby(helpCoords), 15000);
+    return () => window.clearInterval(timer);
+  }, [nearbyEnabled, online, helpCoords, region]);
+
+  async function findNearby() {
+    setNearbyEnabled(true);
+    const location = helpCoords || (await acquireLocation());
+    if (!location) {
+      setNearbyError(s.radioLocationError);
+      return;
+    }
+    await refreshNearby(location);
+  }
+
+  async function shareHelpRequest() {
+    if (!shareConsent) {
+      setShareState('consent');
+      return;
+    }
+    if (!helpCoords) {
+      setShareState('location');
+      return;
+    }
+    setShareState('sending');
+    try {
+      const report = await onRequestHelp({
+        lat: helpCoords.lat,
+        lng: helpCoords.lng,
+        note: helpMessage.trim().slice(0, 240),
+      });
+      const requestId = report?.client_id || report?.id;
+      if (requestId) {
+        const nextIds = new Set(myRequestIds);
+        nextIds.add(requestId);
+        setMyRequestIds(nextIds);
+        storeIds('po.nearby.own', nextIds);
+      }
+      setShareState(report?.status === 'SENT' ? 'shared' : 'queued');
+      setHelpMessage('');
+      setNearbyEnabled(true);
+      await refreshNearby(helpCoords);
+    } catch {
+      setShareState('queued');
+    }
+  }
+
+  async function offerHelp(request) {
+    setRespondingId(request.id);
+    try {
+      await respondToNearbyHelp(request.id, responderToken(request.id));
+      const nextIds = new Set(respondedIds);
+      nextIds.add(request.id);
+      setRespondedIds(nextIds);
+      storeIds('po.nearby.responded', nextIds);
+      await refreshNearby(helpCoords);
+    } catch {
+      setNearbyError(s.radioFeedUnavailable);
+    } finally {
+      setRespondingId('');
+    }
+  }
 
   async function handleSafe() {
     await onImSafe();
@@ -156,6 +317,184 @@ export default function SosTab({ s, onImSafe }) {
               </span>
             </a>
           ))}
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-3xl border border-blue-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-700">
+            <Radio size={20} />
+          </span>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-extrabold text-slate-900">{s.radioTitle}</h2>
+              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700 ring-1 ring-blue-200">
+                {s.radioExpiry}
+              </span>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">{s.radioHint}</p>
+          </div>
+        </div>
+
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-bold text-slate-700">{s.radioMessage}</span>
+          <textarea
+            value={helpMessage}
+            onChange={(event) => setHelpMessage(event.target.value.slice(0, 240))}
+            rows={2}
+            maxLength={240}
+            placeholder={s.radioPlaceholder}
+            className="w-full resize-y rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm leading-relaxed text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white"
+          />
+          <span className="mt-1 block text-right text-[10px] text-slate-400">
+            {helpMessage.length}/240
+          </span>
+        </label>
+
+        <button
+          type="button"
+          onClick={async () => {
+            const location = await acquireLocation();
+            setShareState(location ? '' : 'location-error');
+          }}
+          disabled={locationBusy}
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
+        >
+          <MapPin size={16} className="text-blue-600" />
+          {locationBusy
+            ? s.radioLocating
+            : helpCoords
+            ? s.radioLocationReady
+            : s.radioLocation}
+        </button>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-3.5">
+          <input
+            type="checkbox"
+            checked={shareConsent}
+            onChange={(event) => {
+              setShareConsent(event.target.checked);
+              if (event.target.checked && shareState === 'consent') setShareState('');
+            }}
+            className="mt-0.5 h-4 w-4 accent-blue-700"
+          />
+          <span className="text-xs font-semibold leading-relaxed text-blue-950">
+            {s.radioConsent}
+            <span className="mt-1 block font-normal text-blue-800/80">{s.radioPrivacy}</span>
+          </span>
+        </label>
+
+        <button
+          type="button"
+          disabled={!shareConsent || !helpCoords || shareState === 'sending'}
+          onClick={shareHelpRequest}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blue-700 px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-blue-800 active:scale-[.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none"
+        >
+          <Send size={16} />
+          {shareState === 'sending' ? s.radioSending : online ? s.radioShare : s.radioQueue}
+        </button>
+
+        {shareState && shareState !== 'sending' && (
+          <p
+            role="status"
+            className={`rounded-xl px-3 py-2.5 text-xs font-semibold leading-relaxed ${
+              shareState === 'shared'
+                ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                : shareState === 'consent' || shareState === 'location' || shareState === 'location-error'
+                ? 'border border-amber-200 bg-amber-50 text-amber-900'
+                : 'border border-blue-200 bg-blue-50 text-blue-900'
+            }`}
+          >
+            {shareState === 'shared'
+              ? s.radioShared
+              : shareState === 'consent'
+              ? s.radioConsentRequired
+              : shareState === 'location' || shareState === 'location-error'
+              ? s.radioLocationError
+              : online
+              ? s.radioPending
+              : s.radioQueued}
+          </p>
+        )}
+
+        <div className="border-t border-slate-100 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-slate-900">{s.radioNearbyTitle}</h3>
+              <p className="mt-0.5 text-[11px] text-slate-500">{s.radioDistanceRange}</p>
+            </div>
+            <button
+              type="button"
+              onClick={findNearby}
+              disabled={!online || locationBusy || nearbyLoading}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-800 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw size={13} className={nearbyLoading ? 'animate-spin' : ''} />
+              {s.radioFind}
+            </button>
+          </div>
+
+          {!online && (
+            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+              {s.radioOffline}
+            </p>
+          )}
+          {nearbyError && (
+            <p role="alert" className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              {nearbyError}
+            </p>
+          )}
+          {nearbyEnabled && online && nearbyRequests.length === 0 && !nearbyLoading && !nearbyError && (
+            <p className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-3 py-5 text-center text-xs text-slate-500">
+              {s.radioEmpty}
+            </p>
+          )}
+          {nearbyRequests.length > 0 && (
+            <ul className="mt-3 space-y-2.5">
+              {nearbyRequests.map((request) => {
+                const alreadyResponded = respondedIds.has(request.id);
+                return (
+                  <li key={request.id} className="rounded-2xl border border-rose-100 bg-rose-50/55 p-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wide text-rose-700">
+                          {request.ward}
+                        </p>
+                        <p className="mt-1 break-words text-sm font-semibold leading-relaxed text-slate-900">
+                          {request.message}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200">
+                        {s.radioDistance(request.distance_m ?? 0)}
+                      </span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-rose-100 pt-2.5">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                        <Users size={13} />
+                        {s.radioResponseCount(request.responder_count || 0)}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={!online || alreadyResponded || respondingId === request.id}
+                        onClick={() => offerHelp(request)}
+                        className={`min-h-9 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                          alreadyResponded
+                            ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-900 text-white hover:bg-slate-700'
+                        } disabled:cursor-not-allowed disabled:opacity-60`}
+                      >
+                        {alreadyResponded
+                          ? s.radioResponded
+                          : respondingId === request.id
+                          ? s.radioSending
+                          : s.radioRespond}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       </section>
 

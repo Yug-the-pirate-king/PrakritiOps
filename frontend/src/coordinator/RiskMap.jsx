@@ -88,8 +88,30 @@ function resolveWardCoords(ward, region, rawMetrics) {
   return { lat: 19.0178, lng: 72.8478 };
 }
 
-export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals, liveAlerts, citizenReports }) {
+export default function RiskMap({
+  activeRegion,
+  onRegionChange,
+  pendingApprovals,
+  liveAlerts,
+  citizenReports,
+  nearbyHelpRequests = [],
+}) {
   const allAlerts = [...pendingApprovals, ...liveAlerts];
+  const mapReports = [
+    ...citizenReports.filter((report) => !report.share_with_nearby),
+    ...nearbyHelpRequests.map((request) => ({
+      id: `nearby-${request.id}`,
+      ward: request.ward,
+      region: request.region,
+      lat: request.lat,
+      lng: request.lng,
+      report_type: 'SOS',
+      note: request.message,
+      nearby_help: true,
+      responder_count: request.responder_count,
+      created_offline: false,
+    })),
+  ];
   const { coords: userCoords, status: locationStatus, refreshLocation } = useCurrentLocation();
   const [centerOnUserTick, setCenterOnUserTick] = useState(0);
 
@@ -123,7 +145,7 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
           <div>
             <h2 className="text-lg font-bold text-slate-900">Ward risk map</h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              {allAlerts.length} alerts <span className="px-1 text-slate-300">·</span> {citizenReports.length} community reports
+              {allAlerts.length} alerts <span className="px-1 text-slate-300">·</span> {mapReports.length} community pins
             </p>
           </div>
         </div>
@@ -221,7 +243,7 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
           })}
 
           {/* Citizen Ground-Truth Report Pins */}
-          {citizenReports.map((rep) => {
+          {mapReports.map((rep) => {
             const fallback = resolveWardCoords(rep.ward, rep.region);
             const lat = rep.lat ?? fallback.lat;
             const lng = rep.lng ?? fallback.lng;
@@ -233,9 +255,16 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
               >
                 <Popup>
                   <div className="text-xs text-slate-900">
-                    <div className="font-bold">Citizen Report: {rep.report_type}</div>
+                    <div className="font-bold">
+                      {rep.nearby_help ? 'Nearby SOS request' : `Citizen Report: ${rep.report_type}`}
+                    </div>
                     <div>{rep.ward}</div>
                     {rep.note && <div className="mt-1 italic">"{rep.note}"</div>}
+                    {rep.nearby_help && (
+                      <div className="mt-1 font-semibold text-rose-700">
+                        {rep.responder_count || 0} nearby response(s) · temporary approximate pin
+                      </div>
+                    )}
                     {rep.created_offline && (
                       <div className="mt-1 font-semibold text-amber-700">Synced from Offline Queue</div>
                     )}
@@ -251,6 +280,9 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200 pt-3 text-[11px] font-medium text-slate-600">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-blue-600" /> Your Location
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-rose-600" /> Nearby help request
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Paused HITL Alert

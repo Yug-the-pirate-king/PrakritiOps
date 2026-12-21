@@ -6,6 +6,8 @@ import {
   ClipboardList,
   Megaphone,
   Flame,
+  MapPin,
+  Radio,
   RefreshCw,
   ShieldAlert,
   Users,
@@ -19,7 +21,9 @@ import {
   getAuditLog,
   getCitizenReports,
   getLiveAlerts,
+  getNearbyHelp,
   getPendingApprovals,
+  respondToNearbyHelp,
   submitDecision,
   triggerCycle,
 } from '../api/client';
@@ -37,6 +41,22 @@ const SCENARIOS = [
   { value: 'maharashtra_water_crisis', label: 'North Maharashtra Water Crisis (Jalgaon 44.5°C)' },
 ];
 
+function coordinatorResponderId() {
+  const key = 'prakritiops-coordinator-nearby-helper';
+  try {
+    let id = localStorage.getItem(key);
+    if (!id) {
+      id = crypto.randomUUID
+        ? crypto.randomUUID()
+        : `coord-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      localStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    return `coord-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+}
+
 export default function CoordinatorApp({ isOnline }) {
   const [selectedScenario, setSelectedScenario] = useState('mumbai_flash_flood');
   const [activeRegion, setActiveRegion] = useState('mumbai');
@@ -44,6 +64,7 @@ export default function CoordinatorApp({ isOnline }) {
   const [liveAlerts, setLiveAlerts] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [citizenReports, setCitizenReports] = useState([]);
+  const [nearbyHelpRequests, setNearbyHelpRequests] = useState([]);
   const [loading, setLoading] = useState(false);
   const [busyThreadId, setBusyThreadId] = useState(null);
   const [busyReportId, setBusyReportId] = useState(null);
@@ -51,16 +72,18 @@ export default function CoordinatorApp({ isOnline }) {
   const [apiMode, setApiMode] = useState('DEMO_FALLBACK');
 
   const refreshAll = async () => {
-    const [pendingRes, liveRes, auditRes, reports] = await Promise.all([
+    const [pendingRes, liveRes, auditRes, reports, helpRes] = await Promise.all([
       getPendingApprovals(),
       getLiveAlerts(),
       getAuditLog(),
       getCitizenReports(),
+      getNearbyHelp({ region: activeRegion }),
     ]);
     setPendingApprovals(pendingRes.approvals);
     setLiveAlerts(liveRes.alerts);
     setAuditLogs(auditRes.logs);
     setCitizenReports(reports);
+    setNearbyHelpRequests(helpRes.requests || []);
     setApiMode(pendingRes.source === 'LIVE_API' ? 'LIVE_API' : 'DEMO_FALLBACK');
   };
 
@@ -68,7 +91,7 @@ export default function CoordinatorApp({ isOnline }) {
     refreshAll();
     const timer = setInterval(refreshAll, 10000);
     return () => clearInterval(timer);
-  }, [isOnline]);
+  }, [isOnline, activeRegion]);
 
   const runScenario = async (scenarioId) => {
     setLoading(true);
@@ -126,6 +149,16 @@ export default function CoordinatorApp({ isOnline }) {
       await refreshAll();
     } finally {
       setBusyThreadId(null);
+    }
+  };
+
+  const handleRespondToHelp = async (requestId) => {
+    setBusyReportId(`help:${requestId}`);
+    try {
+      await respondToNearbyHelp(requestId, coordinatorResponderId());
+      await refreshAll();
+    } finally {
+      setBusyReportId(null);
     }
   };
 
@@ -259,12 +292,12 @@ export default function CoordinatorApp({ isOnline }) {
             accent: 'border border-emerald-200 bg-emerald-50',
           },
           {
-            label: 'Safe check-ins',
-            value: safeReports.length,
-            detail: `${hazardReports.length} active ground hazard reports`,
-            icon: CheckCircle2,
-            color: 'text-blue-700',
-            accent: 'border border-blue-200 bg-blue-50',
+            label: 'Nearby SOS',
+            value: nearbyHelpRequests.length,
+            detail: 'Opt-in · expires in 30 minutes',
+            icon: Radio,
+            color: 'text-rose-700',
+            accent: 'border border-rose-200 bg-rose-50',
           },
           {
             label: 'Audit entries',
@@ -296,6 +329,100 @@ export default function CoordinatorApp({ isOnline }) {
         onDecide={handleDecide}
         busyThreadId={busyThreadId}
       />
+
+      <section className="overflow-hidden rounded-3xl border border-rose-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-600">
+              <Radio className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold text-slate-900">Neighborhood Help Radio</h2>
+                <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-extrabold text-rose-700">
+                  {nearbyHelpRequests.length} ACTIVE
+                </span>
+              </div>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600">
+                Opt-in SOS requests with an approximate pin. Nearby responses are anonymous; keep 112 as the first call for emergencies.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={refreshAll}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
+          >
+            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            Refresh requests
+          </button>
+        </div>
+
+        {nearbyHelpRequests.length === 0 ? (
+          <div className="flex items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-slate-500 ring-1 ring-slate-200">
+              <Users size={17} />
+            </span>
+            <div>
+              <p className="text-sm font-bold text-slate-800">No active nearby requests</p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                A resident can opt in from the Citizen SOS screen. Requests automatically expire after 30 minutes.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {nearbyHelpRequests.map((request) => {
+              const responding = busyReportId === `help:${request.id}`;
+              return (
+                <article key={request.id} className="rounded-2xl border border-rose-100 bg-rose-50/50 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wide text-rose-700">
+                        {request.ward}
+                      </p>
+                      <p className="mt-1 break-words text-sm font-semibold leading-relaxed text-slate-900">
+                        {request.message}
+                      </p>
+                    </div>
+                    {request.distance_m != null && (
+                      <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200">
+                        ~{request.distance_m} m
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-rose-100 pt-3">
+                    <span className="text-xs font-semibold text-slate-600">
+                      {request.responder_count || 0} nearby response{request.responder_count === 1 ? '' : 's'}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {Number.isFinite(request.lat) && Number.isFinite(request.lng) && (
+                        <a
+                          href={`https://www.google.com/maps/search/?api=1&query=${request.lat},${request.lng}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-9 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                          <MapPin size={13} /> Map
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        disabled={responding || !isOnline}
+                        onClick={() => handleRespondToHelp(request.id)}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-slate-900 px-3.5 text-xs font-bold text-white transition hover:bg-slate-700 disabled:cursor-wait disabled:opacity-50"
+                      >
+                        <CheckCircle2 size={13} />
+                        {responding ? 'Sending…' : 'Coordinate help'}
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Closed-Loop Community Ground Reports & Safe Check-ins */}
       <section className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
@@ -391,6 +518,7 @@ export default function CoordinatorApp({ isOnline }) {
         pendingApprovals={pendingApprovals}
         liveAlerts={liveAlerts}
         citizenReports={citizenReports}
+        nearbyHelpRequests={nearbyHelpRequests}
       />
 
       {/* Audit Log & WhatsApp Bulletin */}

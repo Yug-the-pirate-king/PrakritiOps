@@ -201,6 +201,7 @@ class SQLiteStore:
         # nearby-help pin. They are not retained in the general report feed.
         payload["lat"] = None
         payload["lng"] = None
+        payload["share_with_nearby"] = False
         with self._lock, self._connection:
             cursor = self._connection.execute(
                 """
