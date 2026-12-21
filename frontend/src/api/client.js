@@ -331,21 +331,31 @@ export async function submitCitizenReport(reportInput) {
   const coords = WARD_COORDINATES[reportInput.ward] || { lat: 19.0178, lng: 72.8478, region: 'mumbai' };
   const shareWithNearby =
     reportInput.share_with_nearby === true && String(reportInput.report_type).toUpperCase() === 'SOS';
+  const hasLocation =
+    reportInput.lat != null &&
+    reportInput.lng != null &&
+    Number.isFinite(Number(reportInput.lat)) &&
+    Number.isFinite(Number(reportInput.lng));
   if (
     shareWithNearby &&
-    (reportInput.lat == null ||
-      reportInput.lng == null ||
-      !Number.isFinite(Number(reportInput.lat)) ||
-      !Number.isFinite(Number(reportInput.lng)))
+    reportInput.region == null
   ) {
-    throw new Error('LOCATION_REQUIRED_FOR_NEARBY_HELP');
+    throw new Error('REGION_REQUIRED_FOR_NEARBY_HELP');
   }
   const payload = {
     id: reportInput.id || `rep-${Date.now()}`,
     ward: reportInput.ward,
     region: reportInput.region || coords.region,
-    lat: reportInput.lat ?? coords.lat + (Math.random() - 0.5) * 0.01,
-    lng: reportInput.lng ?? coords.lng + (Math.random() - 0.5) * 0.01,
+    lat: hasLocation
+      ? Number(reportInput.lat)
+      : shareWithNearby
+      ? null
+      : coords.lat + (Math.random() - 0.5) * 0.01,
+    lng: hasLocation
+      ? Number(reportInput.lng)
+      : shareWithNearby
+      ? null
+      : coords.lng + (Math.random() - 0.5) * 0.01,
     report_type: reportInput.report_type,
     note: reportInput.note || '',
     created_offline: !isNetworkAvailable(),
@@ -366,8 +376,8 @@ export async function submitCitizenReport(reportInput) {
         ward: payload.ward,
         report_type: payload.report_type,
         region: payload.region,
-        lat: shareWithNearby ? Number(reportInput.lat) : null,
-        lng: shareWithNearby ? Number(reportInput.lng) : null,
+        lat: shareWithNearby && hasLocation ? Number(reportInput.lat) : null,
+        lng: shareWithNearby && hasLocation ? Number(reportInput.lng) : null,
         note: payload.note,
         created_offline: payload.created_offline,
         share_with_nearby: shareWithNearby,

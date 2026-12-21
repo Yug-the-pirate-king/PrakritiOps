@@ -124,7 +124,47 @@ def test_nearby_feed_is_region_and_radius_scoped_and_responses_are_idempotent(tm
         assert retry.json()["responder_count"] == 1
 
 
-def test_nearby_help_cannot_be_shared_without_opt_in_or_valid_location(tmp_path):
+def test_four_people_can_share_one_nearby_sos_and_all_three_respond_without_gps(tmp_path):
+    with _client(tmp_path) as client:
+        report = client.post(
+            "/api/citizen/report",
+            json={
+                "id": "four-person-help",
+                "ward": "Dadar West",
+                "report_type": "SOS",
+                "region": "mumbai",
+                "note": "I need help getting to a safe place.",
+                "share_with_nearby": True,
+            },
+        )
+        assert report.status_code == 200
+
+        # Three other nearby devices poll the shared feed and each sees it.
+        for index in range(1, 4):
+            feed = client.get(
+                "/api/citizen/nearby-help",
+                params={
+                    "region": "mumbai",
+                    "ward": "Dadar West",
+                },
+            )
+            assert feed.status_code == 200
+            assert any(request["id"] == "four-person-help" for request in feed.json())
+            response = client.post(
+                "/api/citizen/nearby-help/four-person-help/respond",
+                json={"responder_id": f"nearby-device-{index:02d}"},
+            )
+            assert response.status_code == 200
+
+        final_feed = client.get(
+            "/api/citizen/nearby-help",
+            params={"region": "mumbai", "ward": "Dadar West"},
+        )
+        request = next(item for item in final_feed.json() if item["id"] == "four-person-help")
+        assert request["responder_count"] == 3
+
+
+def test_nearby_help_opt_in_supports_ward_only_without_gps(tmp_path):
     with _client(tmp_path) as client:
         no_consent = client.post(
             "/api/citizen/report",
@@ -148,7 +188,18 @@ def test_nearby_help_cannot_be_shared_without_opt_in_or_valid_location(tmp_path)
             },
         )
         assert no_consent.status_code == 200
-        assert missing_location.status_code == 422
+        assert missing_location.status_code == 200
+        same_ward = client.get(
+            "/api/citizen/nearby-help",
+            params={"region": "mumbai", "ward": "Dadar West"},
+        )
+        other_ward = client.get(
+            "/api/citizen/nearby-help",
+            params={"region": "mumbai", "ward": "Bandra East"},
+        )
+        assert same_ward.status_code == 200
+        assert [request["id"] for request in same_ward.json()] == ["help-no-location"]
+        assert other_ward.json() == []
         assert client.get(
             "/api/citizen/nearby-help", params={"region": "mumbai"}
         ).status_code == 422

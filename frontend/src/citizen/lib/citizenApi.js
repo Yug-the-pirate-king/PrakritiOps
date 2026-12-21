@@ -206,9 +206,13 @@ export async function fetchDailyStatus(regionKey, refresh = false) {
   return res.json();
 }
 
-export async function fetchNearbyHelp(regionKey, coords, radiusM = 3000) {
+export async function fetchNearbyHelp(regionKey, coords, radiusM = 3000, ward = null) {
   if (!isNetworkAvailable()) throw new Error('OFFLINE_MODE');
-  if (!coords || !Number.isFinite(coords.lat) || !Number.isFinite(coords.lng)) {
+  const hasCoords =
+    coords &&
+    Number.isFinite(coords.lat) &&
+    Number.isFinite(coords.lng);
+  if (!hasCoords && !ward) {
     throw new Error('LOCATION_REQUIRED');
   }
   const upper = String(regionKey || 'MUMBAI').toUpperCase();
@@ -218,12 +222,12 @@ export async function fetchNearbyHelp(regionKey, coords, radiusM = 3000) {
       : upper === 'DELHI'
       ? 'delhi'
       : 'mumbai';
-  const params = new URLSearchParams({
-    region,
-    lat: String(coords.lat),
-    lng: String(coords.lng),
-    radius_m: String(radiusM),
-  });
+  const params = new URLSearchParams({ region, radius_m: String(radiusM) });
+  if (hasCoords) {
+    params.set('lat', String(coords.lat));
+    params.set('lng', String(coords.lng));
+  }
+  if (ward) params.set('ward', ward);
   const response = await fetchWithTimeout(
     `${API_BASE}/api/citizen/nearby-help?${params.toString()}`,
     {},
@@ -272,9 +276,6 @@ export async function postCitizenReport(report) {
     report.lng != null &&
     Number.isFinite(Number(report.lat)) &&
     Number.isFinite(Number(report.lng));
-  if (shareWithNearby && !hasLocation) {
-    throw new Error('A location is required to share a nearby SOS');
-  }
   const noteParts = [
     rawType !== mappedType ? `[${rawType}]` : '',
     report.note || '',
@@ -291,8 +292,8 @@ export async function postCitizenReport(report) {
     ward: String(report.ward || 'Mumbai').trim() || 'Mumbai',
     report_type: mappedType,
     region,
-    lat: shareWithNearby ? Number(report.lat) : null,
-    lng: shareWithNearby ? Number(report.lng) : null,
+    lat: shareWithNearby && hasLocation ? Number(report.lat) : null,
+    lng: shareWithNearby && hasLocation ? Number(report.lng) : null,
     note: noteParts.join(' ').slice(0, 2000),
     created_offline: Boolean(report.created_offline ?? !isNetworkAvailable()),
     share_with_nearby: shareWithNearby,

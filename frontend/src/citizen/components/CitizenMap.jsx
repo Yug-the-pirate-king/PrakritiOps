@@ -82,6 +82,7 @@ export default function CitizenMap({
   region = 'MUMBAI',
   shelters = [],
   alerts = [],
+  nearbyHelpRequests = [],
   userCoords = null,
   onLocateMe,
   compactControls = false,
@@ -104,6 +105,11 @@ export default function CitizenMap({
     (s) => s.region === region && s.lat != null && s.lng != null,
   );
   const visibleAlerts = alerts.filter((a) => a.region === region);
+  const visibleNearbyHelp = nearbyHelpRequests.filter((request) => {
+    const requestRegion = String(request.region || '').toUpperCase();
+    const normalized = requestRegion === 'NORTH_MAHARASHTRA' ? 'MAHARASHTRA' : requestRegion;
+    return normalized === region;
+  });
 
   const handleRecenter = async () => {
     setFollowUser(true);
@@ -196,6 +202,25 @@ export default function CitizenMap({
               <div className="text-xs text-slate-900">
                 <div className="font-bold text-rose-600">{alert.hazard_type}</div>
                 <div>{alert.ward}</div>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+
+        {/* Nearby SOS pins use coarse, short-lived coordinates shared by consent. */}
+        {visibleNearbyHelp.map((request) => (
+          <Marker
+            key={`nearby-help-${request.id}`}
+            position={[request.lat, request.lng]}
+            icon={pinIcon('#D92D20', 'SOS')}
+          >
+            <Popup>
+              <div className="max-w-56 text-xs text-slate-900">
+                <div className="font-extrabold text-rose-700">Nearby SOS · {request.ward}</div>
+                <p className="mt-1 leading-relaxed">{request.message}</p>
+                <div className="mt-2 font-semibold text-slate-600">
+                  {request.responder_count || 0} nearby response(s) · approximate pin
+                </div>
               </div>
             </Popup>
           </Marker>

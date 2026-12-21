@@ -147,8 +147,10 @@ class CitizenReport(ContractModel):
         if self.share_with_nearby:
             if self.report_type != CitizenReportType.SOS:
                 raise ValueError("Only SOS reports can be shared as nearby help requests")
-            if self.region is None or self.lat is None or self.lng is None:
-                raise ValueError("Nearby SOS sharing requires region and location")
+            if self.region is None:
+                raise ValueError("Nearby SOS sharing requires a region")
+            if (self.lat is None) != (self.lng is None):
+                raise ValueError("Nearby SOS GPS coordinates must be supplied together")
         return self
 
 

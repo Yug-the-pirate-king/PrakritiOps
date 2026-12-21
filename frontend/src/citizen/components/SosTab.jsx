@@ -155,7 +155,15 @@ function responderToken(requestId) {
   }
 }
 
-export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
+export default function SosTab({
+  s,
+  onImSafe,
+  onRequestHelp,
+  online,
+  region,
+  ward,
+  initialNearbyHelpRequests = [],
+}) {
   const [flashing, setFlashing] = useState(false);
   const [safeDone, setSafeDone] = useState(false);
   const [shareConsent, setShareConsent] = useState(false);
@@ -163,13 +171,17 @@ export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
   const [helpCoords, setHelpCoords] = useState(null);
   const [locationBusy, setLocationBusy] = useState(false);
   const [shareState, setShareState] = useState('');
-  const [nearbyRequests, setNearbyRequests] = useState([]);
+  const [nearbyRequests, setNearbyRequests] = useState(initialNearbyHelpRequests);
   const [nearbyEnabled, setNearbyEnabled] = useState(false);
   const [nearbyLoading, setNearbyLoading] = useState(false);
   const [nearbyError, setNearbyError] = useState('');
   const [respondingId, setRespondingId] = useState('');
   const [myRequestIds, setMyRequestIds] = useState(() => readStoredIds('po.nearby.own'));
   const [respondedIds, setRespondedIds] = useState(() => readStoredIds('po.nearby.responded'));
+
+  useEffect(() => {
+    setNearbyRequests(initialNearbyHelpRequests);
+  }, [initialNearbyHelpRequests]);
 
   const acquireLocation = () =>
     new Promise((resolve) => {
@@ -197,11 +209,11 @@ export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
     });
 
   const refreshNearby = async (location = helpCoords) => {
-    if (!location || !online) return;
+    if (!online) return;
     setNearbyLoading(true);
     setNearbyError('');
     try {
-      const result = await fetchNearbyHelp(region, location, 3000);
+      const result = await fetchNearbyHelp(region, location, 3000, ward);
       setNearbyRequests(result);
     } catch {
       setNearbyError(s.radioFeedUnavailable);
@@ -211,19 +223,18 @@ export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
   };
 
   useEffect(() => {
-    if (!nearbyEnabled || !online || !helpCoords) return undefined;
+    if (!nearbyEnabled || !online) return undefined;
     refreshNearby(helpCoords);
     const timer = window.setInterval(() => refreshNearby(helpCoords), 15000);
     return () => window.clearInterval(timer);
-  }, [nearbyEnabled, online, helpCoords, region]);
+  }, [nearbyEnabled, online, helpCoords, region, ward]);
 
   async function findNearby() {
     setNearbyEnabled(true);
     const location = helpCoords || (await acquireLocation());
-    if (!location) {
-      setNearbyError(s.radioLocationError);
-      return;
-    }
+    // GPS is optional: with location permission denied, the feed is limited
+    // to the user's selected ward instead of exposing a broad city feed.
+    if (!location && !ward) setNearbyError(s.radioNeedLocation);
     await refreshNearby(location);
   }
 
@@ -232,15 +243,12 @@ export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
       setShareState('consent');
       return;
     }
-    if (!helpCoords) {
-      setShareState('location');
-      return;
-    }
     setShareState('sending');
     try {
       const report = await onRequestHelp({
-        lat: helpCoords.lat,
-        lng: helpCoords.lng,
+        lat: helpCoords?.lat ?? null,
+        lng: helpCoords?.lng ?? null,
+        ward,
         note: helpMessage.trim().slice(0, 240),
       });
       const requestId = report?.client_id || report?.id;
@@ -398,7 +406,7 @@ export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
 
         <button
           type="button"
-          disabled={!shareConsent || !helpCoords || shareState === 'sending'}
+          disabled={!shareConsent || shareState === 'sending'}
           onClick={shareHelpRequest}
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blue-700 px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-blue-800 active:scale-[.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none"
         >
@@ -485,7 +493,7 @@ export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
                         </p>
                       </div>
                       <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200">
-                        {s.radioDistance(request.distance_m ?? 0)}
+                        {request.distance_m == null ? s.radioWardOnly : s.radioDistance(request.distance_m)}
                       </span>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-rose-100 pt-2.5">
@@ -496,15 +504,17 @@ export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
                       <div className="flex flex-wrap items-center gap-2">
                         {!isMine && (
                           <>
-                            <a
-                              href={`https://www.google.com/maps/dir/?api=1&destination=${request.lat},${request.lng}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50"
-                            >
-                              <Navigation size={13} aria-hidden="true" />
-                              {s.radioDirections}
-                            </a>
+                            {request.distance_m != null && (
+                              <a
+                                href={`https://www.google.com/maps/dir/?api=1&destination=${request.lat},${request.lng}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50"
+                              >
+                                <Navigation size={13} aria-hidden="true" />
+                                {s.radioDirections}
+                              </a>
+                            )}
                             <button
                               type="button"
                               disabled={!online || alreadyResponded || respondingId === request.id}

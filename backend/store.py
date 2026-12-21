@@ -224,8 +224,6 @@ class SQLiteStore:
                 and report.share_with_nearby
                 and report.report_type == "SOS"
                 and report.region is not None
-                and report.lat is not None
-                and report.lng is not None
             ):
                 now = datetime.now(timezone.utc)
                 created_at = now.isoformat()
@@ -233,8 +231,14 @@ class SQLiteStore:
                 self._connection.execute("DELETE FROM nearby_help WHERE expires_at <= ?", (created_at,))
                 # Three decimal places is a neighborhood-scale location,
                 # rather than the precise device coordinates.
-                coarse_lat = round(report.lat, 3)
-                coarse_lng = round(report.lng, 3)
+                ward_centers = {
+                    "mumbai": (19.018, 72.848),
+                    "delhi": (28.645, 77.217),
+                    "north_maharashtra": (21.008, 75.563),
+                }
+                fallback_lat, fallback_lng = ward_centers[str(report.region)]
+                coarse_lat = round(report.lat, 3) if report.lat is not None else fallback_lat
+                coarse_lng = round(report.lng, 3) if report.lng is not None else fallback_lng
                 self._connection.execute(
                     """
                     INSERT OR IGNORE INTO nearby_help
@@ -279,9 +283,14 @@ class SQLiteStore:
         region: Region,
         lat: float | None = None,
         lng: float | None = None,
+        ward: str | None = None,
         radius_m: int = 3000,
         limit: int = 50,
     ) -> list[NearbyHelpRequest]:
+        if (lat is None) != (lng is None):
+            raise ValueError("lat and lng must be supplied together")
+        if lat is None and not ward:
+            return []
         now = datetime.now(timezone.utc).isoformat()
         with self._lock, self._connection:
             self._connection.execute("DELETE FROM nearby_help WHERE expires_at <= ?", (now,))
@@ -302,10 +311,15 @@ class SQLiteStore:
         for row in rows:
             distance = None
             if lat is not None and lng is not None:
+                if row["latitude"] is None or row["longitude"] is None:
+                    continue
                 distance = self._distance_meters(lat, lng, row["latitude"], row["longitude"])
-                if distance > radius_m:
+                same_ward = bool(ward) and row["ward"].casefold() == ward.casefold()
+                if distance > radius_m and not same_ward:
                     continue
                 distance = round(distance / 100) * 100
+            elif row["ward"].casefold() != ward.casefold():
+                continue
             results.append(
                 NearbyHelpRequest(
                     id=row["id"],

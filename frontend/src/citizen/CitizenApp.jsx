@@ -11,6 +11,7 @@ import {
   MapPin,
   Menu,
   MessageSquareWarning,
+  Radio,
   Shield,
   SlidersHorizontal,
   Sun,
@@ -23,6 +24,7 @@ import SosTab, { SosFlasher } from './components/SosTab.jsx';
 import ReportTab from './components/ReportTab.jsx';
 import { LANGS, t } from './lib/i18n.js';
 import { speak, stopSpeaking } from './lib/speech.js';
+import { fetchNearbyHelp } from './lib/citizenApi.js';
 import {
   useAlerts,
   useCurrentLocation,
@@ -53,6 +55,7 @@ export default function CitizenApp() {
   const [checkInSaved, setCheckInSaved] = useState(false);
   const [quickFlash, setQuickFlash] = useState(false);
   const [speakingDaily, setSpeakingDaily] = useState(false);
+  const [nearbyHelpRequests, setNearbyHelpRequests] = useState([]);
   const closeSheetBtnRef = useRef(null);
 
   useEffect(() => {
@@ -84,6 +87,31 @@ export default function CitizenApp() {
   const centerCfg = REGION_CENTERS[region] || REGION_CENTERS.MUMBAI;
   const activeCoords = userCoords || centerCfg;
   const liveTracking = online && !fromCache;
+  const userLat = userCoords?.lat;
+  const userLng = userCoords?.lng;
+
+  useEffect(() => {
+    let active = true;
+    if (!online) {
+      setNearbyHelpRequests([]);
+      return undefined;
+    }
+    const loadNearbyHelp = async () => {
+      try {
+        const coords = userLat != null && userLng != null ? { lat: userLat, lng: userLng } : null;
+        const requests = await fetchNearbyHelp(region, coords, 3000, DEFAULT_WARD[region]);
+        if (active) setNearbyHelpRequests(requests);
+      } catch {
+        if (active) setNearbyHelpRequests([]);
+      }
+    };
+    loadNearbyHelp();
+    const timer = window.setInterval(loadNearbyHelp, 15000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [online, region, userLat, userLng]);
 
   const imSafe = async () => {
     await queue.addReport({
@@ -158,6 +186,7 @@ export default function CitizenApp() {
           region={region}
           shelters={shelters}
           alerts={alerts}
+          nearbyHelpRequests={nearbyHelpRequests}
           userCoords={userCoords}
           onLocateMe={refreshLocation}
         />
@@ -260,6 +289,30 @@ export default function CitizenApp() {
             </span>
           </div>
         </div>
+
+        {nearbyHelpRequests.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setActiveSheet('sos')}
+            className="pointer-events-auto mt-2 flex w-full max-w-xl items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/95 px-3.5 py-2.5 text-left shadow-lg shadow-slate-900/10 backdrop-blur-md"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white">
+              <Radio size={17} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[10px] font-extrabold uppercase tracking-wide text-rose-700">
+                {s.radioActiveCount(nearbyHelpRequests.length)} · {nearbyHelpRequests[0].ward}
+              </span>
+              <span className="mt-0.5 block truncate text-xs font-semibold text-slate-800">
+                {nearbyHelpRequests[0].message}
+              </span>
+              <span className="mt-0.5 block text-[10px] font-bold text-rose-700">
+                {s.radioResponseCount(nearbyHelpRequests[0].responder_count || 0)}
+              </span>
+            </span>
+            <ChevronRight size={16} className="shrink-0 text-rose-700" />
+          </button>
+        )}
 
         {/* Mobile quick ward status chip when drawer is closed (preserves full Mumbai map on mobile!) */}
         {!activeSheet && dailyStatus && (
@@ -373,7 +426,9 @@ export default function CitizenApp() {
             <SosTab
               s={s}
               region={region}
+              ward={DEFAULT_WARD[region]}
               online={online}
+              initialNearbyHelpRequests={nearbyHelpRequests}
               onImSafe={imSafe}
               onRequestHelp={requestNearbyHelp}
             />
