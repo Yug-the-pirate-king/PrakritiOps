@@ -208,10 +208,12 @@ export default async function handler(req, res) {
 
     if (subPath === 'citizen/nearby-help' && req.method === 'GET') {
       const region = String(url.searchParams.get('region') || 'mumbai').toLowerCase();
+      const scope = String(url.searchParams.get('scope') || '').toLowerCase();
+      const isCoordinatorScope = scope === 'coordinator';
       const latParam = url.searchParams.get('lat');
       const lngParam = url.searchParams.get('lng');
       const ward = url.searchParams.get('ward');
-      const radiusM = Math.min(5000, Math.max(250, Number(url.searchParams.get('radius_m') || 3000)));
+      const radiusM = Math.min(50000, Math.max(250, Number(url.searchParams.get('radius_m') || 3000)));
       const hasCoords = latParam != null && lngParam != null;
       const lat = hasCoords ? Number(latParam) : null;
       const lng = hasCoords ? Number(lngParam) : null;
@@ -219,7 +221,7 @@ export default async function handler(req, res) {
       if ((latParam != null) !== (lngParam != null)) {
         return res.status(422).json({ detail: 'lat and lng must be supplied together' });
       }
-      if (!hasCoords && !ward) return res.status(200).json([]);
+      if (!isCoordinatorScope && !hasCoords && !ward) return res.status(200).json([]);
 
       const nowMs = Date.now();
       const entries = await listJsonBlobs('nearby/', 50);
@@ -237,9 +239,9 @@ export default async function handler(req, res) {
         if (hasCoords && item.lat != null && item.lng != null) {
           distance = distanceMeters(lat, lng, item.lat, item.lng);
           const sameWard = Boolean(ward) && item.ward.toLowerCase() === ward.toLowerCase();
-          if (distance > radiusM && !sameWard) continue;
+          if (!isCoordinatorScope && distance > radiusM && !sameWard) continue;
           distance = Math.round(distance / 100) * 100;
-        } else if (!ward || item.ward.toLowerCase() !== ward.toLowerCase()) {
+        } else if (!isCoordinatorScope && (!ward || item.ward.toLowerCase() !== ward.toLowerCase())) {
           continue;
         }
 

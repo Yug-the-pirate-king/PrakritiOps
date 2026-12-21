@@ -5,15 +5,12 @@ import {
   Clock3,
   Flashlight,
   MapPin,
-  Navigation,
   Phone,
   Radio,
-  RefreshCw,
   Send,
   Share2,
   ShieldCheck,
   TriangleAlert,
-  Users,
 } from 'lucide-react';
 import {
   buildRelayPacket,
@@ -23,7 +20,6 @@ import {
   sendViaBluetoothGatt,
   shareOfflineViaDevice,
 } from '../lib/bluetoothRelay.js';
-import { fetchNearbyHelp, respondToNearbyHelp } from '../lib/citizenApi.js';
 
 const NUMBERS = [
   { num: '108', key: 'n108', style: 'border-rose-200 bg-rose-50 text-rose-700' },
@@ -185,8 +181,6 @@ export default function SosTab({
   region,
   ward,
   userCoords = null,
-  onShowRoute,
-  initialNearbyHelpRequests = [],
 }) {
   const [flashing, setFlashing] = useState(false);
   const [safeDone, setSafeDone] = useState(false);
@@ -197,13 +191,7 @@ export default function SosTab({
   );
   const [locationBusy, setLocationBusy] = useState(false);
   const [shareState, setShareState] = useState('');
-  const [nearbyRequests, setNearbyRequests] = useState(initialNearbyHelpRequests);
-  const [nearbyEnabled, setNearbyEnabled] = useState(false);
-  const [nearbyLoading, setNearbyLoading] = useState(false);
-  const [nearbyError, setNearbyError] = useState('');
-  const [respondingId, setRespondingId] = useState('');
   const [myRequestIds, setMyRequestIds] = useState(() => readStoredIds('po.nearby.own'));
-  const [respondedIds, setRespondedIds] = useState(() => readStoredIds('po.nearby.responded'));
   const [btBusy, setBtBusy] = useState(false);
   const [btStatus, setBtStatus] = useState(null);
 
@@ -264,10 +252,6 @@ export default function SosTab({
     }
   }, [userCoords, helpCoords]);
 
-  useEffect(() => {
-    setNearbyRequests(initialNearbyHelpRequests);
-  }, [initialNearbyHelpRequests]);
-
   const acquireLocation = () =>
     new Promise((resolve) => {
       if (!navigator.geolocation) {
@@ -293,36 +277,6 @@ export default function SosTab({
       );
     });
 
-  const refreshNearby = async (location = helpCoords) => {
-    if (!online) return;
-    setNearbyLoading(true);
-    setNearbyError('');
-    try {
-      const result = await fetchNearbyHelp(region, location, 3000, ward);
-      setNearbyRequests(result);
-    } catch {
-      setNearbyError(s.radioFeedUnavailable);
-    } finally {
-      setNearbyLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!nearbyEnabled || !online) return undefined;
-    refreshNearby(helpCoords);
-    const timer = window.setInterval(() => refreshNearby(helpCoords), 15000);
-    return () => window.clearInterval(timer);
-  }, [nearbyEnabled, online, helpCoords, region, ward]);
-
-  async function findNearby() {
-    setNearbyEnabled(true);
-    const location = helpCoords || (await acquireLocation());
-    // GPS is optional: with location permission denied, the feed is limited
-    // to the user's selected ward instead of exposing a broad city feed.
-    if (!location && !ward) setNearbyError(s.radioNeedLocation);
-    await refreshNearby(location);
-  }
-
   async function shareHelpRequest() {
     if (!shareConsent) {
       setShareState('consent');
@@ -345,26 +299,8 @@ export default function SosTab({
       }
       setShareState(report?.status === 'SENT' ? 'shared' : 'queued');
       setHelpMessage('');
-      setNearbyEnabled(true);
-      await refreshNearby(helpCoords);
     } catch {
       setShareState('queued');
-    }
-  }
-
-  async function offerHelp(request) {
-    setRespondingId(request.id);
-    try {
-      await respondToNearbyHelp(request.id, responderToken(request.id));
-      const nextIds = new Set(respondedIds);
-      nextIds.add(request.id);
-      setRespondedIds(nextIds);
-      storeIds('po.nearby.responded', nextIds);
-      await refreshNearby(helpCoords);
-    } catch {
-      setNearbyError(s.radioFeedUnavailable);
-    } finally {
-      setRespondingId('');
     }
   }
 
@@ -547,30 +483,8 @@ export default function SosTab({
         )}
 
         <div className="border-t border-slate-100 pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-extrabold text-slate-900">{s.radioNearbyTitle}</h3>
-              <p className="mt-0.5 text-[11px] text-slate-500">{s.radioDistanceRange}</p>
-            </div>
-            <button
-              type="button"
-              onClick={findNearby}
-              disabled={!online || locationBusy || nearbyLoading}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-800 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <RefreshCw size={13} className={nearbyLoading ? 'animate-spin' : ''} />
-              {s.radioFind}
-            </button>
-          </div>
-
-          {!online && (
-            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
-              {s.radioOffline}
-            </p>
-          )}
-
           {/* Offline Bluetooth BLE & Device Share Relay */}
-          <div className="mt-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3.5">
+          <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Bluetooth size={16} className="text-indigo-700" aria-hidden="true" />
@@ -643,91 +557,6 @@ export default function SosTab({
               </div>
             )}
           </div>
-          {nearbyError && (
-            <p role="alert" className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
-              {nearbyError}
-            </p>
-          )}
-          {nearbyEnabled && online && nearbyRequests.length === 0 && !nearbyLoading && !nearbyError && (
-            <p className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-3 py-5 text-center text-xs text-slate-500">
-              {s.radioEmpty}
-            </p>
-          )}
-          {nearbyRequests.length > 0 && (
-            <ul className="mt-3 space-y-2.5">
-              {nearbyRequests.map((request) => {
-                const isMine = myRequestIds.has(request.id);
-                const alreadyResponded = respondedIds.has(request.id);
-                return (
-                  <li key={request.id} className="rounded-2xl border border-rose-100 bg-rose-50/55 p-3.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-[10px] font-extrabold uppercase tracking-wide text-rose-700">
-                            {request.ward}
-                          </p>
-                          {isMine && (
-                            <span className="rounded-full bg-white px-2 py-0.5 text-[9px] font-extrabold text-blue-700 ring-1 ring-blue-200">
-                              {s.radioYourRequest}
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1 break-words text-sm font-semibold leading-relaxed text-slate-900">
-                          {request.message}
-                        </p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200">
-                        {request.distance_m == null ? s.radioWardOnly : s.radioDistance(request.distance_m)}
-                      </span>
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-rose-100 pt-2.5">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                        <Users size={13} />
-                        {s.radioResponseCount(request.responder_count || 0)}
-                      </span>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {!isMine && (
-                          <>
-                            {request.lat != null && request.lng != null && (
-                              <button
-                                type="button"
-                                onClick={() => onShowRoute?.({
-                                  lat: request.lat,
-                                  lng: request.lng,
-                                  label: request.ward,
-                                  mode: 'foot',
-                                })}
-                                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60"
-                              >
-                                <Navigation size={13} aria-hidden="true" />
-                                {s.radioDirections}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              disabled={!online || alreadyResponded || respondingId === request.id}
-                              onClick={() => offerHelp(request)}
-                              className={`min-h-11 rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
-                                alreadyResponded
-                                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-                                  : 'bg-slate-900 text-white hover:bg-slate-700'
-                              } disabled:cursor-not-allowed disabled:opacity-60`}
-                            >
-                              {alreadyResponded
-                                ? s.radioResponded
-                                : respondingId === request.id
-                                ? s.radioSending
-                                : s.radioRespond}
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
         </div>
       </section>
 

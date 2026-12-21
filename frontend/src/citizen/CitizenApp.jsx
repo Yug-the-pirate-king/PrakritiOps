@@ -24,7 +24,7 @@ import SosTab, { SosFlasher } from './components/SosTab.jsx';
 import ReportTab from './components/ReportTab.jsx';
 import { LANGS, t } from './lib/i18n.js';
 import { speak, stopSpeaking } from './lib/speech.js';
-import { fetchNearbyHelp } from './lib/citizenApi.js';
+import { fetchNearbyHelp, respondToNearbyHelp } from './lib/citizenApi.js';
 import { useRoadRoute } from './lib/useRoadRoute.js';
 import {
   useAlerts,
@@ -39,6 +39,39 @@ const DEFAULT_WARD = {
   MUMBAI: 'Mumbai - Dadar / Hindmata (Central Mumbai)',
   MAHARASHTRA: 'Jalgaon Rural (demo)',
 };
+
+function readStoredIdSet(key) {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(key) || '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
+function storeIdSet(key, ids) {
+  try {
+    localStorage.setItem(key, JSON.stringify([...ids]));
+  } catch {
+    /* ignore */
+  }
+}
+
+function responderToken(requestId) {
+  const key = `prakritiops-help-responder:${requestId}`;
+  try {
+    let token = localStorage.getItem(key);
+    if (!token) {
+      token =
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `neighbor-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      localStorage.setItem(key, token);
+    }
+    return token;
+  } catch {
+    return `neighbor-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+}
 
 export default function CitizenApp() {
   const [lang, setLang] = usePersistentState('po.lang.v2', 'en');
@@ -57,6 +90,11 @@ export default function CitizenApp() {
   const [quickFlash, setQuickFlash] = useState(false);
   const [speakingDaily, setSpeakingDaily] = useState(false);
   const [nearbyHelpRequests, setNearbyHelpRequests] = useState([]);
+  const [alertsSubTab, setAlertsSubTab] = useState('alerts'); // 'alerts' | 'help'
+  const [respondedHelpIds, setRespondedHelpIds] = useState(() => readStoredIdSet('po.nearby.responded'));
+  const [respondingHelpId, setRespondingHelpId] = useState('');
+  const [nearbyPopup, setNearbyPopup] = useState(null);
+  const dismissedPopupIdsRef = useRef(new Set());
   const [routeSelection, setRouteSelection] = useState(null);
   const closeSheetBtnRef = useRef(null);
 
@@ -77,11 +115,13 @@ export default function CitizenApp() {
   const s = t(lang);
   const online = useOnline();
   const { alerts, shelters, isDemo, loading, fromCache } = useAlerts(online);
+  const { coords: userCoords, status: locationStatus, refreshLocation } = useCurrentLocation();
+  const weatherLocation = userCoords || REGION_CENTERS[region] || REGION_CENTERS.MUMBAI;
   const { dailyStatus, refreshing: refreshingDaily, refreshLive: refreshDaily } = useDailyStatus(
     online,
     region,
+    weatherLocation,
   );
-  const { coords: userCoords, status: locationStatus, refreshLocation } = useCurrentLocation();
   const queue = useReportQueue(online);
 
   const regionAlerts = alerts.filter((a) => a.region === region);
@@ -103,28 +143,68 @@ export default function CitizenApp() {
   const userLat = userCoords?.lat;
   const userLng = userCoords?.lng;
 
+  const loadNearbyHelp = async () => {
+    if (!online) {
+      setNearbyHelpRequests([]);
+      return;
+    }
+    try {
+      const coords = userLat != null && userLng != null ? { lat: userLat, lng: userLng } : null;
+      const requests = await fetchNearbyHelp(region, coords, 3000, DEFAULT_WARD[region]);
+      setNearbyHelpRequests(requests);
+      const ownIds = readStoredIdSet('po.nearby.own');
+      const respondedIds = readStoredIdSet('po.nearby.responded');
+      const incoming = requests.find(
+        (r) =>
+          !ownIds.has(r.id) &&
+          !respondedIds.has(r.id) &&
+          !dismissedPopupIdsRef.current.has(r.id),
+      );
+      if (incoming) {
+        setNearbyPopup((prev) => {
+          if (prev?.id === incoming.id) return incoming;
+          if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+          return incoming;
+        });
+      }
+    } catch {
+      setNearbyHelpRequests([]);
+    }
+  };
+
   useEffect(() => {
     let active = true;
     if (!online) {
       setNearbyHelpRequests([]);
       return undefined;
     }
-    const loadNearbyHelp = async () => {
-      try {
-        const coords = userLat != null && userLng != null ? { lat: userLat, lng: userLng } : null;
-        const requests = await fetchNearbyHelp(region, coords, 3000, DEFAULT_WARD[region]);
-        if (active) setNearbyHelpRequests(requests);
-      } catch {
-        if (active) setNearbyHelpRequests([]);
-      }
+    const run = () => {
+      if (active) loadNearbyHelp();
     };
-    loadNearbyHelp();
-    const timer = window.setInterval(loadNearbyHelp, 15000);
+    run();
+    const timer = window.setInterval(run, 8000);
     return () => {
       active = false;
       window.clearInterval(timer);
     };
   }, [online, region, userLat, userLng]);
+
+  const offerHelp = async (request) => {
+    if (!request?.id) return;
+    setRespondingHelpId(request.id);
+    try {
+      await respondToNearbyHelp(request.id, responderToken(request.id));
+      const nextIds = new Set(respondedHelpIds);
+      nextIds.add(request.id);
+      setRespondedHelpIds(nextIds);
+      storeIdSet('po.nearby.responded', nextIds);
+      dismissedPopupIdsRef.current.add(request.id);
+      setNearbyPopup((prev) => (prev?.id === request.id ? null : prev));
+      await loadNearbyHelp();
+    } finally {
+      setRespondingHelpId('');
+    }
+  };
 
   const imSafe = async () => {
     await queue.addReport({
@@ -224,6 +304,7 @@ export default function CitizenApp() {
           dailyStatus={dailyStatus}
           userCoords={userCoords}
           onLocateMe={refreshLocation}
+          onShowRoute={showRoute}
         />
       </div>
 
@@ -309,7 +390,10 @@ export default function CitizenApp() {
               {nearbyHelpRequests.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setActiveSheet('sos')}
+                  onClick={() => {
+                    setAlertsSubTab('help');
+                    setActiveSheet('alerts');
+                  }}
                   className="inline-flex min-h-8 items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-800 ring-1 ring-rose-200 transition hover:bg-rose-200"
                 >
                   <Radio size={11} aria-hidden="true" />
@@ -432,6 +516,14 @@ export default function CitizenApp() {
               userCoords={userCoords}
               onLocateMe={refreshLocation}
               onShowRoute={showRoute}
+              alertsSubTab={alertsSubTab}
+              onAlertsSubTabChange={setAlertsSubTab}
+              nearbyHelpRequests={nearbyHelpRequests}
+              myRequestIds={readStoredIdSet('po.nearby.own')}
+              respondedHelpIds={respondedHelpIds}
+              respondingHelpId={respondingHelpId}
+              onOfferHelp={offerHelp}
+              onRefreshNearbyHelp={loadNearbyHelp}
             />
           )}
 
@@ -474,10 +566,8 @@ export default function CitizenApp() {
               ward={DEFAULT_WARD[region]}
               online={online}
               userCoords={userCoords}
-              initialNearbyHelpRequests={nearbyHelpRequests}
               onImSafe={imSafe}
               onRequestHelp={requestNearbyHelp}
-              onShowRoute={showRoute}
             />
           )}
 
@@ -697,11 +787,6 @@ export default function CitizenApp() {
           >
             <LifeBuoy size={18} aria-hidden="true" />
             SOS
-            {nearbyHelpRequests.length > 0 && (
-              <span className="ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[10px] font-black text-[#D92D20]">
-                {nearbyHelpRequests.length}
-              </span>
-            )}
           </button>
 
           <button
@@ -714,6 +799,74 @@ export default function CitizenApp() {
           </button>
         </div>
       </div>
+
+      {nearbyPopup && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="nearby-sos-popup-title"
+          className="fixed inset-x-3 top-20 z-[650] mx-auto max-w-md rounded-3xl border-2 border-rose-500 bg-white p-4 shadow-2xl shadow-rose-900/25 sm:top-24"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-600 text-white animate-pulse">
+                <Radio size={18} aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-wider text-rose-700">
+                  Nearby SOS Alert · {nearbyPopup.distance_m != null ? `~${nearbyPopup.distance_m} m` : 'Same Ward'}
+                </p>
+                <h3 id="nearby-sos-popup-title" className="text-sm font-extrabold text-slate-900">
+                  {nearbyPopup.ward}
+                </h3>
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Dismiss popup"
+              onClick={() => {
+                dismissedPopupIdsRef.current.add(nearbyPopup.id);
+                setNearbyPopup(null);
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            >
+              <X size={16} />
+            </button>
+          </div>
+          <p className="mt-2.5 rounded-2xl bg-rose-50 px-3 py-2.5 text-sm font-semibold leading-relaxed text-slate-900">
+            {nearbyPopup.message}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {nearbyPopup.lat != null && nearbyPopup.lng != null && (
+              <button
+                type="button"
+                onClick={() => {
+                  showRoute({
+                    lat: nearbyPopup.lat,
+                    lng: nearbyPopup.lng,
+                    label: nearbyPopup.ward,
+                    mode: 'foot',
+                  });
+                  dismissedPopupIdsRef.current.add(nearbyPopup.id);
+                  setNearbyPopup(null);
+                }}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-extrabold text-slate-800 hover:bg-slate-100"
+              >
+                <Route size={14} aria-hidden="true" />
+                Show Route
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={respondingHelpId === nearbyPopup.id}
+              onClick={() => offerHelp(nearbyPopup)}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3 text-xs font-extrabold text-white shadow-sm hover:bg-rose-700 disabled:opacity-60"
+            >
+              {respondingHelpId === nearbyPopup.id ? s.radioSending : s.radioRespond}
+            </button>
+          </div>
+        </div>
+      )}
 
       {quickFlash && <SosFlasher s={s} onClose={() => setQuickFlash(false)} />}
     </div>

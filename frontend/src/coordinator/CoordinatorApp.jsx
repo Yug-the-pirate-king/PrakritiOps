@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowRight,
@@ -23,6 +23,7 @@ import {
   getLiveAlerts,
   getNearbyHelp,
   getPendingApprovals,
+  resolveNearbyHelp,
   respondToNearbyHelp,
   submitDecision,
   triggerCycle,
@@ -69,13 +70,16 @@ export default function CoordinatorApp({ isOnline }) {
   const [convertedIds, setConvertedIds] = useState([]);
   const [apiMode, setApiMode] = useState('DEMO_FALLBACK');
 
+  const [focusedHelpCoords, setFocusedHelpCoords] = useState(null);
+  const mapSectionRef = useRef(null);
+
   const refreshAll = async () => {
     const [pendingRes, liveRes, auditRes, reports, helpRes] = await Promise.all([
       getPendingApprovals(),
       getLiveAlerts(),
       getAuditLog(),
       getCitizenReports(),
-      getNearbyHelp({ region: activeRegion }),
+      getNearbyHelp({ region: activeRegion, scope: 'coordinator' }),
     ]);
     setPendingApprovals(pendingRes.approvals);
     setLiveAlerts(liveRes.alerts);
@@ -152,6 +156,20 @@ export default function CoordinatorApp({ isOnline }) {
     setBusyReportId(`help:${requestId}`);
     try {
       await respondToNearbyHelp(requestId, coordinatorResponderId());
+      await refreshAll();
+    } finally {
+      setBusyReportId(null);
+    }
+  };
+
+  const handleResolveHelp = async (requestId) => {
+    setBusyReportId(`resolve:${requestId}`);
+    try {
+      await resolveNearbyHelp(
+        requestId,
+        'Krish (Ward Coordinator)',
+        'Coordinator marked the SOS request resolved.',
+      );
       await refreshAll();
     } finally {
       setBusyReportId(null);
@@ -394,16 +412,18 @@ export default function CoordinatorApp({ isOnline }) {
                     <span className="text-xs font-semibold text-slate-600">
                       {request.responder_count || 0} nearby response{request.responder_count === 1 ? '' : 's'}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {Number.isFinite(request.lat) && Number.isFinite(request.lng) && (
-                        <a
-                          href={`https://www.google.com/maps/search/?api=1&query=${request.lat},${request.lng}`}
-                          target="_blank"
-                          rel="noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFocusedHelpCoords({ lat: request.lat, lng: request.lng, tick: Date.now() });
+                            mapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          }}
                           className="inline-flex min-h-11 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
                         >
-                          <MapPin size={13} aria-hidden="true" /> Map
-                        </a>
+                          <MapPin size={13} aria-hidden="true" /> Show on Map
+                        </button>
                       )}
                       <button
                         type="button"
@@ -413,6 +433,15 @@ export default function CoordinatorApp({ isOnline }) {
                       >
                         <CheckCircle2 size={13} aria-hidden="true" />
                         {responding ? 'Sending…' : 'Coordinate help'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!isOnline || busyReportId === `resolve:${request.id}`}
+                        onClick={() => handleResolveHelp(request.id)}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-50"
+                      >
+                        <CheckCircle2 size={13} aria-hidden="true" />
+                        {busyReportId === `resolve:${request.id}` ? 'Closing…' : 'Mark resolved'}
                       </button>
                     </div>
                   </div>
@@ -511,14 +540,17 @@ export default function CoordinatorApp({ isOnline }) {
       </section>
 
       {/* Hyperlocal Map */}
-      <RiskMap
-        activeRegion={activeRegion}
-        onRegionChange={setActiveRegion}
-        pendingApprovals={pendingApprovals}
-        liveAlerts={liveAlerts}
-        citizenReports={citizenReports}
-        nearbyHelpRequests={nearbyHelpRequests}
-      />
+      <div ref={mapSectionRef}>
+        <RiskMap
+          activeRegion={activeRegion}
+          onRegionChange={setActiveRegion}
+          pendingApprovals={pendingApprovals}
+          liveAlerts={liveAlerts}
+          citizenReports={citizenReports}
+          nearbyHelpRequests={nearbyHelpRequests}
+          focusedCoords={focusedHelpCoords}
+        />
+      </div>
 
       {/* Audit Log & WhatsApp Bulletin */}
       <AuditLog auditLogs={auditLogs} liveAlerts={liveAlerts} />

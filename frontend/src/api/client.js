@@ -537,6 +537,7 @@ export async function getNearbyHelp({
   lat,
   lng,
   radius_m = 3000,
+  scope = 'citizen',
 } = {}) {
   if (!isNetworkAvailable()) {
     return { requests: [], source: 'OFFLINE' };
@@ -553,8 +554,11 @@ export async function getNearbyHelp({
     region,
     lat: String(queryLat),
     lng: String(queryLng),
-    radius_m: String(radius_m),
+    radius_m: String(scope === 'coordinator' ? 50000 : radius_m),
   });
+  if (scope) {
+    params.set('scope', scope);
+  }
   try {
     const data = await fetchJson(`/api/citizen/nearby-help?${params}`);
     return { requests: Array.isArray(data) ? data : data.requests || [], source: 'LIVE_API' };
@@ -585,6 +589,14 @@ export async function respondToNearbyHelp(requestId, responderId) {
       source: 'DEMO_FALLBACK',
     };
   }
+}
+
+export async function resolveNearbyHelp(requestId, coordinatorName = 'Ward Coordinator', reason = '') {
+  const result = await fetchJson(`/api/citizen/nearby-help/${encodeURIComponent(requestId)}/resolve`, {
+    method: 'POST',
+    body: JSON.stringify({ coordinator_name: coordinatorName, reason }),
+  });
+  return { result, source: 'LIVE_API' };
 }
 
 export async function getModelShowcase() {

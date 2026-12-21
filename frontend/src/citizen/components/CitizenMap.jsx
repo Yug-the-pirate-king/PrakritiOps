@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import { Circle, CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { Compass, Minus, Plus } from 'lucide-react';
+import { CloudSun, Compass, Minus, Plus } from 'lucide-react';
 
 export const REGION_CENTERS = {
   MUMBAI: { lat: 19.0760, lng: 72.8777, zoom: 12, label: 'Mumbai, Maharashtra' },
@@ -37,9 +37,36 @@ function pinIcon(bg, text) {
   });
 }
 
-function MapController({ region, userCoords, followUser, recenterTick, onMapReady }) {
+function weatherPinIcon(status) {
+  const temperature = Number.isFinite(Number(status?.temp_c))
+    ? `${Math.round(Number(status.temp_c))}°`
+    : '--°';
+  const aqi = Number.isFinite(Number(status?.aqi))
+    ? Math.round(Number(status.aqi))
+    : '--';
+  const risk = Number(status?.risk_score) || 0;
+  const color = risk >= 75 ? '#b42318' : risk >= 50 ? '#b54708' : '#087e8b';
+  return L.divIcon({
+    className: 'prakriti-marker-pin',
+    html: `<div style="display:flex;align-items:center;gap:5px;padding:5px 8px;border:2px solid #fff;border-radius:14px;background:${color};box-shadow:0 4px 12px rgba(15,23,42,.24);color:#fff;font-family:inherit;white-space:nowrap;">
+      <span style="font-size:14px;font-weight:900;line-height:1">${temperature}</span>
+      <span style="font-size:9px;font-weight:800;line-height:1">AQI ${aqi}</span>
+    </div>`,
+    iconSize: [92, 34],
+    iconAnchor: [46, 17],
+    popupAnchor: [0, -17],
+  });
+}
+
+function MapController({ region, userCoords, followUser, recenterTick, weatherPosition, onMapReady }) {
   const map = useMap();
-  const prevStateRef = useRef({ region, recenterTick, didAutoSnapGps: false });
+  const weatherKey = `${weatherPosition[0]}:${weatherPosition[1]}`;
+  const prevStateRef = useRef({
+    region,
+    recenterTick,
+    weatherKey,
+    didAutoSnapGps: false,
+  });
 
   useEffect(() => {
     onMapReady(map);
@@ -57,10 +84,12 @@ function MapController({ region, userCoords, followUser, recenterTick, onMapRead
     const regionChanged = prev.region !== region;
     const manualRecenter = prev.recenterTick !== recenterTick;
     const firstGpsFix = Boolean(userCoords) && !prev.didAutoSnapGps && followUser;
+    const weatherChanged = prev.weatherKey !== weatherKey;
 
     prevStateRef.current = {
       region,
       recenterTick,
+      weatherKey,
       didAutoSnapGps: prev.didAutoSnapGps || Boolean(userCoords),
     };
 
@@ -69,12 +98,27 @@ function MapController({ region, userCoords, followUser, recenterTick, onMapRead
       return;
     }
 
+    if (!userCoords && weatherChanged) {
+      map.flyTo(weatherPosition, 13, { duration: 0.7 });
+      return;
+    }
+
     if (regionChanged || manualRecenter) {
       const cfg = REGION_CENTERS[region] || REGION_CENTERS.MUMBAI;
       map.flyTo([cfg.lat, cfg.lng], cfg.zoom, { duration: 0.7 });
     }
-  }, [region, userCoords, followUser, recenterTick, map]);
+  }, [region, userCoords, followUser, recenterTick, weatherKey, weatherPosition, map]);
 
+  return null;
+}
+
+function RouteViewportSync({ route }) {
+  const map = useMap();
+  useEffect(() => {
+    if (route?.positions?.length > 1) {
+      map.fitBounds(route.positions, { padding: [72, 72], maxZoom: 15, animate: true });
+    }
+  }, [map, route?.positions]);
   return null;
 }
 
@@ -83,23 +127,35 @@ export default function CitizenMap({
   shelters = [],
   alerts = [],
   nearbyHelpRequests = [],
+  roadRoute = null,
   userCoords = null,
   onLocateMe,
+  onShowRoute,
   compactControls = false,
+  dailyStatus = null,
 }) {
   const [mapInstance, setMapInstance] = useState(null);
   const [recenterTick, setRecenterTick] = useState(0);
   const [followUser, setFollowUser] = useState(true);
   const centerCfg = REGION_CENTERS[region] || REGION_CENTERS.MUMBAI;
+  const weatherSource = String(dailyStatus?.source || '').toLowerCase();
+  const weatherIsLive = weatherSource.includes('open-meteo') || weatherSource.includes('openaq');
 
   useEffect(() => {
     setFollowUser(region === 'MUMBAI');
   }, [region]);
 
+  const weatherPosition = [
+    Number(dailyStatus?.latitude ?? centerCfg.lat),
+    Number(dailyStatus?.longitude ?? centerCfg.lng),
+  ];
+  const hasWeatherPoint = weatherPosition.every(Number.isFinite);
   const initialCenter = userCoords
     ? [userCoords.lat, userCoords.lng]
+    : hasWeatherPoint
+    ? weatherPosition
     : [centerCfg.lat, centerCfg.lng];
-  const initialZoom = userCoords ? 14 : centerCfg.zoom;
+  const initialZoom = userCoords ? 14 : dailyStatus?.latitude != null ? 13 : centerCfg.zoom;
 
   const visibleShelters = shelters.filter(
     (s) => s.region === region && s.lat != null && s.lng != null,
@@ -139,8 +195,74 @@ export default function CitizenMap({
           userCoords={userCoords}
           followUser={followUser}
           recenterTick={recenterTick}
+          weatherPosition={weatherPosition}
           onMapReady={setMapInstance}
         />
+        <RouteViewportSync route={roadRoute} />
+
+        {dailyStatus && Number.isFinite(weatherPosition[0]) && Number.isFinite(weatherPosition[1]) && (
+          <Marker
+            position={weatherPosition}
+            icon={weatherPinIcon(dailyStatus)}
+            title={weatherIsLive ? 'Live ward weather' : 'Cached weather sample'}
+            zIndexOffset={400}
+          >
+            <Popup>
+              <div className="min-w-44 text-xs text-slate-900">
+                <div className="font-extrabold text-cyan-800">
+                  {weatherIsLive ? 'Live ward weather' : 'Cached weather sample'}
+                </div>
+                <div className="mt-0.5 font-semibold">{dailyStatus.ward}</div>
+                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-slate-700">
+                  <span>Temperature</span><strong>{dailyStatus.temp_c}°C</strong>
+                  <span>Feels like</span><strong>{dailyStatus.heat_index_c ?? dailyStatus.temp_c}°C</strong>
+                  <span>Humidity</span><strong>{dailyStatus.humidity_pct}%</strong>
+                  <span>AQI</span><strong>{Math.round(dailyStatus.aqi)}</strong>
+                  <span>Rain</span><strong>{dailyStatus.rainfall_rate_mm_hr ?? 0} mm/h</strong>
+                  <span>Wind</span><strong>{dailyStatus.wind_speed_kmh ?? 0} km/h</strong>
+                </div>
+                <div className="mt-2 border-t border-slate-200 pt-1.5 text-[10px] text-slate-500">
+                  Source: {dailyStatus.source || 'cached'} ·{' '}
+                  {dailyStatus.updated_at
+                    ? new Date(dailyStatus.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    : 'time unavailable'}
+                </div>
+              </div>
+            </Popup>
+          </Marker>
+        )}
+
+        {roadRoute?.positions?.length > 1 && (
+          <>
+            <Polyline
+              positions={roadRoute.positions}
+              pathOptions={{
+                color: roadRoute.status === 'ready' ? '#1d4ed8' : '#64748b',
+                weight: 6,
+                opacity: 0.9,
+                dashArray: roadRoute.status === 'ready' ? undefined : '8 9',
+              }}
+            />
+            {roadRoute.origin && (
+              <CircleMarker
+                center={[roadRoute.origin.lat, roadRoute.origin.lng]}
+                radius={8}
+                pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }}
+              >
+                <Popup>Route starts here</Popup>
+              </CircleMarker>
+            )}
+            {roadRoute.destination && (
+              <CircleMarker
+                center={[roadRoute.destination.lat, roadRoute.destination.lng]}
+                radius={9}
+                pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#D92D20', fillOpacity: 1 }}
+              >
+                <Popup>{roadRoute.destinationLabel || 'Help location'}</Popup>
+              </CircleMarker>
+            )}
+          </>
+        )}
 
         {/* User Current GPS Location (with accuracy circle) or Mumbai Fallback Dot */}
         {userCoords ? (
@@ -183,9 +305,18 @@ export default function CitizenMap({
             icon={pinIcon(SHELTER_COLORS[place.type] || '#2563eb', place.type?.[0] || 'S')}
           >
             <Popup>
-              <div className="text-xs text-slate-900">
+              <div className="space-y-1.5 text-xs text-slate-900">
                 <div className="font-bold">{place.name}</div>
                 <div className="text-slate-600">{place.type}</div>
+                {onShowRoute && (
+                  <button
+                    type="button"
+                    onClick={() => onShowRoute({ lat: place.lat, lng: place.lng, label: place.name })}
+                    className="mt-1 inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-blue-700"
+                  >
+                    Show Safe Route
+                  </button>
+                )}
               </div>
             </Popup>
           </Marker>
@@ -215,12 +346,21 @@ export default function CitizenMap({
             icon={pinIcon('#D92D20', 'SOS')}
           >
             <Popup>
-              <div className="max-w-56 text-xs text-slate-900">
+              <div className="max-w-56 space-y-1.5 text-xs text-slate-900">
                 <div className="font-extrabold text-rose-700">Nearby SOS · {request.ward}</div>
-                <p className="mt-1 leading-relaxed">{request.message}</p>
-                <div className="mt-2 font-semibold text-slate-600">
+                <p className="leading-relaxed">{request.message}</p>
+                <div className="font-semibold text-slate-600">
                   {request.responder_count || 0} nearby response(s) · approximate pin
                 </div>
+                {onShowRoute && (
+                  <button
+                    type="button"
+                    onClick={() => onShowRoute({ lat: request.lat, lng: request.lng, label: request.ward, mode: 'foot' })}
+                    className="mt-1 inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-700"
+                  >
+                    Show Route on Map
+                  </button>
+                )}
               </div>
             </Popup>
           </Marker>
@@ -259,6 +399,15 @@ export default function CitizenMap({
           className="mt-1 flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-700 shadow-md transition hover:bg-blue-50 active:scale-95"
         >
           <Compass size={19} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label="Center on live weather station"
+          title="Center on live weather station"
+          onClick={() => mapInstance?.flyTo(weatherPosition, 13, { duration: 0.7 })}
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-cyan-200 bg-white text-cyan-800 shadow-md transition hover:bg-cyan-50 active:scale-95"
+        >
+          <CloudSun size={19} aria-hidden="true" />
         </button>
       </div>
     </div>

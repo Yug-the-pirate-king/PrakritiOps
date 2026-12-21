@@ -70,6 +70,16 @@ function MapViewportSync({ region, userCoords, centerOnUserTick }) {
   return null;
 }
 
+function FocusPointSync({ focusedCoords }) {
+  const map = useMap();
+  useEffect(() => {
+    if (focusedCoords?.lat != null && focusedCoords?.lng != null) {
+      map.flyTo([focusedCoords.lat, focusedCoords.lng], 15, { duration: 0.7 });
+    }
+  }, [focusedCoords, map]);
+  return null;
+}
+
 function resolveWardCoords(ward, region, rawMetrics) {
   if (rawMetrics?.latitude && rawMetrics?.longitude) {
     return { lat: Number(rawMetrics.latitude), lng: Number(rawMetrics.longitude) };
@@ -101,6 +111,7 @@ export default function RiskMap({
   liveAlerts,
   citizenReports,
   nearbyHelpRequests = [],
+  focusedCoords = null,
 }) {
   const allAlerts = [...pendingApprovals, ...liveAlerts].filter((a) => a.region !== 'delhi');
   const mapReports = [
@@ -199,6 +210,7 @@ export default function RiskMap({
             maxZoom={19}
           />
           <MapViewportSync region={activeRegion} userCoords={userCoords} centerOnUserTick={centerOnUserTick} />
+          <FocusPointSync focusedCoords={focusedCoords} />
 
           {/* Live User Current Location Pin */}
           {userCoords && (

@@ -7,6 +7,7 @@ import sqlite3
 import threading
 import uuid
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -17,6 +18,7 @@ from backend.graph import build_graph
 from backend.ml_bridge import (
     get_hyperlocal_signal,
     get_model_showcase,
+    nearest_monitoring_ward_id,
     predict_ml_input,
     simulate_ml_scenario,
     warm_up_models,
@@ -36,6 +38,8 @@ from backend.schemas import (
     NearbyHelpResponse,
     NearbyHelpResponseReceipt,
     NearbyHelpRequest,
+    ResolveNearbyHelpReceipt,
+    ResolveNearbyHelpRequest,
     Region,
     TriggerCycleRequest,
 )
@@ -155,10 +159,17 @@ def _default_daily_status(region: str) -> DailyWardStatus:
         return DailyWardStatus(
             region=Region.DELHI,
             ward="Delhi NCR - Anand Vihar / Central",
+            ward_id="DL-CENTRAL",
+            latitude=28.6139,
+            longitude=77.2090,
             hazard_type="AIR_QUALITY",
             risk_score=44,
             temp_c=33.5,
             humidity_pct=38.0,
+            heat_index_c=33.5,
+            rainfall_rate_mm_hr=0.0,
+            precipitation_24h_mm=0.0,
+            wind_speed_kmh=0.0,
             aqi=242.0,
             pm2_5=112.0,
             soil_moisture=0.20,
@@ -174,10 +185,17 @@ def _default_daily_status(region: str) -> DailyWardStatus:
         return DailyWardStatus(
             region=Region.NORTH_MAHARASHTRA,
             ward="North Maharashtra - Jalgaon / Nashik",
+            ward_id="MH-JALGAON",
+            latitude=21.0077,
+            longitude=75.5626,
             hazard_type="DROUGHT",
             risk_score=38,
             temp_c=36.0,
             humidity_pct=32.0,
+            heat_index_c=36.0,
+            rainfall_rate_mm_hr=0.0,
+            precipitation_24h_mm=0.0,
+            wind_speed_kmh=0.0,
             aqi=92.0,
             pm2_5=32.0,
             soil_moisture=0.14,
@@ -192,10 +210,17 @@ def _default_daily_status(region: str) -> DailyWardStatus:
     return DailyWardStatus(
         region=Region.MUMBAI,
         ward="Mumbai - Dadar / Colaba",
+        ward_id="MUM-DADAR",
+        latitude=19.0760,
+        longitude=72.8777,
         hazard_type="HEAT",
         risk_score=41,
         temp_c=31.8,
         humidity_pct=74.0,
+        heat_index_c=38.0,
+        rainfall_rate_mm_hr=2.0,
+        precipitation_24h_mm=18.0,
+        wind_speed_kmh=0.0,
         aqi=114.0,
         pm2_5=41.0,
         soil_moisture=0.33,
@@ -251,10 +276,17 @@ def _daily_status_from_signal(signal: HazardSignal) -> DailyWardStatus:
     return DailyWardStatus(
         region=Region(signal.region),
         ward=signal.location,
+        ward_id=raw.get("ward_id"),
+        latitude=raw.get("latitude"),
+        longitude=raw.get("longitude"),
         hazard_type=signal.hazard_type,
         risk_score=signal.risk_score,
         temp_c=round(temp_c, 1),
         humidity_pct=round(humidity, 1),
+        heat_index_c=round(float(raw.get("heat_index_c", temp_c)), 1),
+        rainfall_rate_mm_hr=round(float(raw.get("rainfall_rate_mm_hr", 0.0)), 1),
+        precipitation_24h_mm=round(float(raw.get("precipitation_24h_mm", 0.0)), 1),
+        wind_speed_kmh=round(float(raw.get("wind_speed_kmh", 0.0)), 1),
         aqi=round(aqi, 1),
         pm2_5=round(pm25, 1),
         soil_moisture=round(soil_val, 3) if soil_val is not None else None,
@@ -283,6 +315,7 @@ class PrakritiOpsService:
         )
         self._graph = build_graph(self.store, self._checkpoint_connection)
         self._graph_lock = threading.RLock()
+        self._daily_status_lock = threading.RLock()
         self._daily_cache: dict[str, DailyWardStatus] = {}
 
     def trigger(self, signal: HazardSignal) -> DraftAlert:
@@ -295,18 +328,38 @@ class PrakritiOpsService:
             )
         alert = DraftAlert.model_validate(result["draft"])
         self.store.upsert_alert(alert)
-        self._daily_cache[str(signal.region)] = _daily_status_from_signal(signal)
+        with self._daily_status_lock:
+            self._daily_cache[str(signal.region)] = _daily_status_from_signal(signal)
         return alert
 
-    def get_daily_status(self, region: str, refresh: bool = False) -> DailyWardStatus:
-        if refresh or region not in self._daily_cache:
+    def get_daily_status(
+        self,
+        region: str,
+        refresh: bool = False,
+        latitude: float | None = None,
+        longitude: float | None = None,
+    ) -> DailyWardStatus:
+        cache_key = region
+        if latitude is not None and longitude is not None:
+            ward_id = nearest_monitoring_ward_id(region, latitude, longitude)
+            if ward_id:
+                cache_key = f"{region}:{ward_id}"
+        with self._daily_status_lock:
+            cached = self._daily_cache.get(cache_key)
+            if cached is not None:
+                age = (datetime.now(timezone.utc) - cached.updated_at).total_seconds()
+                if not refresh or age < 60:
+                    return cached
             if refresh:
-                signal = HazardSignal.model_validate(get_hyperlocal_signal(region))
+                if latitude is None or longitude is None:
+                    signal_data = get_hyperlocal_signal(region)
+                else:
+                    signal_data = get_hyperlocal_signal(region, latitude, longitude)
+                signal = HazardSignal.model_validate(signal_data)
                 status = _daily_status_from_signal(signal)
-                self._daily_cache[region] = status
+                self._daily_cache[cache_key] = status
                 return status
             return _default_daily_status(region)
-        return self._daily_cache[region]
 
     def convert_report_to_advisory(self, req: ConvertAdvisoryRequest) -> DraftAlert:
         reports = self.store.list_reports()
@@ -408,16 +461,6 @@ class PrakritiOpsService:
         alert = DraftAlert.model_validate(result["draft"])
         self.store.upsert_alert(alert)
         return alert
-
-    def get_daily_status(self, region: str, refresh: bool = False) -> DailyWardStatus:
-        if refresh or region not in self._daily_cache:
-            if refresh:
-                signal = HazardSignal.model_validate(get_hyperlocal_signal(region))
-                status = _daily_status_from_signal(signal)
-                self._daily_cache[region] = status
-                return status
-            return _default_daily_status(region)
-        return self._daily_cache[region]
 
     def convert_report_to_advisory(self, req: ConvertAdvisoryRequest) -> DraftAlert:
         reports = self.store.list_reports()
@@ -596,9 +639,18 @@ def create_app(
     def daily_status(
         region: Region = Region.MUMBAI,
         refresh: bool = False,
+        latitude: float | None = Query(default=None, ge=-90, le=90),
+        longitude: float | None = Query(default=None, ge=-180, le=180),
     ) -> DailyWardStatus:
+        if (latitude is None) != (longitude is None):
+            raise HTTPException(status_code=422, detail="latitude and longitude must be supplied together")
         try:
-            return service().get_daily_status(str(region), refresh=refresh)
+            return service().get_daily_status(
+                str(region),
+                refresh=refresh,
+                latitude=latitude,
+                longitude=longitude,
+            )
         except Exception as exc:
             raise HTTPException(status_code=502, detail=f"Daily status failed: {exc}") from exc
 
@@ -619,11 +671,13 @@ def create_app(
         lat: float | None = Query(default=None, ge=-90, le=90),
         lng: float | None = Query(default=None, ge=-180, le=180),
         ward: str | None = Query(default=None, min_length=1, max_length=160),
-        radius_m: int = Query(default=3000, ge=250, le=5000),
+        radius_m: int = Query(default=3000, ge=250, le=50000),
+        scope: str | None = Query(default=None),
     ) -> list[NearbyHelpRequest]:
+        is_coordinator = (scope or "").lower() == "coordinator"
         if (lat is None) != (lng is None):
             raise HTTPException(status_code=422, detail="lat and lng must be supplied together")
-        if lat is None and not ward:
+        if not is_coordinator and lat is None and not ward:
             raise HTTPException(status_code=422, detail="Supply GPS coordinates or a ward")
         return service().store.list_nearby_help(
             region=region,
@@ -631,6 +685,7 @@ def create_app(
             lng=lng,
             ward=ward,
             radius_m=radius_m,
+            include_all=is_coordinator,
         )
 
     @app.post(
@@ -652,6 +707,28 @@ def create_app(
             request_id=request_id,
             responded=inserted,
             responder_count=count,
+        )
+
+    @app.post(
+        "/api/citizen/nearby-help/{request_id}/resolve",
+        response_model=ResolveNearbyHelpReceipt,
+    )
+    def resolve_nearby_help(
+        request_id: str,
+        request: ResolveNearbyHelpRequest,
+    ) -> ResolveNearbyHelpReceipt:
+        result = service().store.resolve_nearby_help(
+            request_id=request_id,
+            coordinator_name=request.coordinator_name,
+            reason=request.reason,
+        )
+        if result is None:
+            raise HTTPException(status_code=404, detail="Nearby help request not found or expired")
+        created, resolved_at = result
+        return ResolveNearbyHelpReceipt(
+            request_id=request_id,
+            resolved=created,
+            resolved_at=resolved_at,
         )
 
     @app.get("/api/model/showcase")

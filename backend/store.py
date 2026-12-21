@@ -88,6 +88,12 @@ class SQLiteStore:
                     created_at TEXT NOT NULL,
                     PRIMARY KEY(request_id, responder_id)
                 );
+                CREATE TABLE IF NOT EXISTS nearby_help_resolutions (
+                    request_id TEXT PRIMARY KEY,
+                    coordinator_name TEXT NOT NULL,
+                    reason TEXT NOT NULL DEFAULT '',
+                    resolved_at TEXT NOT NULL
+                );
                 CREATE TRIGGER IF NOT EXISTS audit_logs_no_update
                 BEFORE UPDATE ON audit_logs
                 BEGIN
@@ -286,10 +292,11 @@ class SQLiteStore:
         ward: str | None = None,
         radius_m: int = 3000,
         limit: int = 50,
+        include_all: bool = False,
     ) -> list[NearbyHelpRequest]:
         if (lat is None) != (lng is None):
             raise ValueError("lat and lng must be supplied together")
-        if lat is None and not ward:
+        if not include_all and lat is None and not ward:
             return []
         now = datetime.now(timezone.utc).isoformat()
         with self._lock, self._connection:
@@ -301,6 +308,9 @@ class SQLiteStore:
                     AS responder_count
                 FROM nearby_help h
                 WHERE h.region = ? AND h.expires_at > ?
+                  AND NOT EXISTS (
+                    SELECT 1 FROM nearby_help_resolutions closed WHERE closed.request_id = h.id
+                  )
                 ORDER BY h.created_at DESC
                 LIMIT ?
                 """,
@@ -312,13 +322,15 @@ class SQLiteStore:
             distance = None
             if lat is not None and lng is not None:
                 if row["latitude"] is None or row["longitude"] is None:
-                    continue
-                distance = self._distance_meters(lat, lng, row["latitude"], row["longitude"])
-                same_ward = bool(ward) and row["ward"].casefold() == ward.casefold()
-                if distance > radius_m and not same_ward:
-                    continue
-                distance = round(distance / 100) * 100
-            elif row["ward"].casefold() != ward.casefold():
+                    if not include_all:
+                        continue
+                else:
+                    distance = self._distance_meters(lat, lng, row["latitude"], row["longitude"])
+                    same_ward = bool(ward) and row["ward"].casefold() == ward.casefold()
+                    if not include_all and distance > radius_m and not same_ward:
+                        continue
+                    distance = round(distance / 100) * 100
+            elif not include_all and row["ward"].casefold() != ward.casefold():
                 continue
             results.append(
                 NearbyHelpRequest(
@@ -340,7 +352,13 @@ class SQLiteStore:
         now = datetime.now(timezone.utc).isoformat()
         with self._lock, self._connection:
             request = self._connection.execute(
-                "SELECT id FROM nearby_help WHERE id = ? AND expires_at > ?",
+                """
+                SELECT id FROM nearby_help h
+                WHERE h.id = ? AND h.expires_at > ?
+                  AND NOT EXISTS (
+                    SELECT 1 FROM nearby_help_resolutions closed WHERE closed.request_id = h.id
+                  )
+                """,
                 (request_id, now),
             ).fetchone()
             if request is None:
@@ -357,6 +375,36 @@ class SQLiteStore:
                 (request_id,),
             ).fetchone()[0]
         return cursor.rowcount == 1, count
+
+    def resolve_nearby_help(
+        self,
+        request_id: str,
+        coordinator_name: str,
+        reason: str = "",
+    ) -> tuple[bool, str] | None:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._connection:
+            exists = self._connection.execute(
+                "SELECT id FROM nearby_help WHERE id = ? AND expires_at > ?",
+                (request_id, now),
+            ).fetchone()
+            if exists is None:
+                return None
+            previous = self._connection.execute(
+                "SELECT resolved_at FROM nearby_help_resolutions WHERE request_id = ?",
+                (request_id,),
+            ).fetchone()
+            if previous is not None:
+                return False, previous["resolved_at"]
+            cursor = self._connection.execute(
+                """
+                INSERT OR IGNORE INTO nearby_help_resolutions
+                    (request_id, coordinator_name, reason, resolved_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (request_id, coordinator_name.strip(), reason.strip()[:240], now),
+            )
+        return cursor.rowcount == 1, now
 
     def close(self) -> None:
         with self._lock:

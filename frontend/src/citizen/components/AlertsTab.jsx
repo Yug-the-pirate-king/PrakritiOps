@@ -2,20 +2,19 @@ import {
   Activity,
   CircleAlert,
   Droplets,
-  MapPin,
   Navigation,
-  Phone,
+  Radio,
   RefreshCw,
   ShieldCheck,
   Sun,
   Thermometer,
+  Users,
   Wind,
 } from 'lucide-react';
 import ActionCard from './ActionCard.jsx';
 
 const SEVERITY_RANK = { Critical: 0, High: 1, Moderate: 2, Low: 3 };
 const SHELTER_MARK = { COOLING: 'C', SHELTER: 'S', HOSPITAL: 'H', WATER: 'W' };
-
 function RiskGauge({ score = 0 }) {
   const clamped = Math.max(0, Math.min(100, Number(score) || 0));
   const r = 22;
@@ -67,6 +66,17 @@ export default function AlertsTab({
   refreshingDaily,
   onRefreshDaily,
   showSheltersOnly = false,
+  userCoords = null,
+  onLocateMe,
+  onShowRoute,
+  alertsSubTab = 'alerts',
+  onAlertsSubTabChange,
+  nearbyHelpRequests = [],
+  myRequestIds = new Set(),
+  respondedHelpIds = new Set(),
+  respondingHelpId = '',
+  onOfferHelp,
+  onRefreshNearbyHelp,
 }) {
   const visible = alerts
     .filter((alert) => alert.region === region)
@@ -76,6 +86,10 @@ export default function AlertsTab({
         new Date(b.approved_at) - new Date(a.approved_at),
     );
   const places = shelters.filter((place) => place.region === region);
+
+  function showDirections(place) {
+    onShowRoute?.({ lat: place.lat, lng: place.lng, label: place.name });
+  }
 
   if (showSheltersOnly) {
     return (
@@ -107,16 +121,15 @@ export default function AlertsTab({
                       place.name}
                   </span>
                 </div>
-                {online && place.lat != null && (
-                  <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 shadow-xs hover:bg-slate-100"
+                {place.lat != null && place.lng != null && (
+                  <button
+                    type="button"
+                    onClick={() => showDirections(place)}
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 shadow-xs transition hover:bg-slate-100"
                   >
                     <Navigation size={13} aria-hidden="true" />
                     {s.openMap}
-                  </a>
+                  </button>
                 )}
               </li>
             ))}
@@ -132,6 +145,145 @@ export default function AlertsTab({
 
   return (
     <div className="space-y-4">
+      <div role="tablist" aria-label="Notifications tabs" className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={alertsSubTab === 'alerts'}
+          onClick={() => onAlertsSubTabChange?.('alerts')}
+          className={`min-h-10 rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
+            alertsSubTab === 'alerts'
+              ? 'bg-white text-slate-900 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Ward Alerts ({visible.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={alertsSubTab === 'help'}
+          onClick={() => onAlertsSubTabChange?.('help')}
+          className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
+            alertsSubTab === 'help'
+              ? 'bg-white text-rose-700 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Radio size={13} aria-hidden="true" />
+          Respond to Help ({nearbyHelpRequests.length})
+        </button>
+      </div>
+
+      {alertsSubTab === 'help' ? (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">{s.radioNearbyTitle}</h2>
+              <p className="text-[11px] text-slate-500">{s.radioDistanceRange}</p>
+            </div>
+            {online && onRefreshNearbyHelp && (
+              <button
+                type="button"
+                onClick={onRefreshNearbyHelp}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+              >
+                <RefreshCw size={12} aria-hidden="true" />
+                Refresh
+              </button>
+            )}
+          </div>
+
+          {!online && (
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              {s.radioOffline}
+            </p>
+          )}
+
+          {online && nearbyHelpRequests.length === 0 && (
+            <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-3 py-6 text-center text-xs text-slate-500">
+              {s.radioEmpty}
+            </p>
+          )}
+
+          {nearbyHelpRequests.length > 0 && (
+            <ul className="space-y-2.5">
+              {nearbyHelpRequests.map((request) => {
+                const isMine = myRequestIds.has(request.id);
+                const alreadyResponded = respondedHelpIds.has(request.id);
+                return (
+                  <li key={request.id} className="rounded-2xl border border-rose-100 bg-rose-50/55 p-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-[10px] font-extrabold uppercase tracking-wide text-rose-700">
+                            {request.ward}
+                          </p>
+                          {isMine && (
+                            <span className="rounded-full bg-white px-2 py-0.5 text-[9px] font-extrabold text-blue-700 ring-1 ring-blue-200">
+                              {s.radioYourRequest}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 break-words text-sm font-semibold leading-relaxed text-slate-900">
+                          {request.message}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200">
+                        {request.distance_m == null ? s.radioWardOnly : s.radioDistance(request.distance_m)}
+                      </span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-rose-100 pt-2.5">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                        <Users size={13} />
+                        {s.radioResponseCount(request.responder_count || 0)}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!isMine && (
+                          <>
+                            {request.lat != null && request.lng != null && (
+                              <button
+                                type="button"
+                                onClick={() => onShowRoute?.({
+                                  lat: request.lat,
+                                  lng: request.lng,
+                                  label: request.ward,
+                                  mode: 'foot',
+                                })}
+                                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50"
+                              >
+                                <Navigation size={13} aria-hidden="true" />
+                                {s.radioDirections}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={!online || alreadyResponded || respondingHelpId === request.id}
+                              onClick={() => onOfferHelp?.(request)}
+                              className={`min-h-11 rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
+                                alreadyResponded
+                                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                                  : 'bg-slate-900 text-white hover:bg-slate-700'
+                              } disabled:cursor-not-allowed disabled:opacity-60`}
+                            >
+                              {alreadyResponded
+                                ? s.radioResponded
+                                : respondingHelpId === request.id
+                                ? s.radioSending
+                                : s.radioRespond}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <>
       {dailyStatus && (
         <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -254,6 +406,8 @@ export default function AlertsTab({
             </div>
           </div>
         </section>
+      )}
+        </>
       )}
     </div>
   );
