@@ -78,7 +78,7 @@ function MessageEditor({ initialText }) {
             setText(e.target.value);
             setStatus(null);
           }}
-          className="w-full rounded-xl border border-slate-800 bg-slate-950 p-3 font-sans text-xs leading-relaxed text-slate-200 focus:border-emerald-500 focus:outline-none"
+          className="w-full rounded-2xl border border-white/10 bg-[#07111c] p-3.5 font-sans text-sm leading-relaxed text-slate-200 outline-none transition focus:border-emerald-200/50"
         />
       </div>
 
@@ -87,7 +87,7 @@ function MessageEditor({ initialText }) {
           type="button"
           onClick={copy}
           disabled={!text.trim()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-200 px-4 py-2.5 text-sm font-extrabold text-[#092019] transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45"
         >
           {status === 'copied' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {status === 'copied' ? 'Copied!' : 'Copy WhatsApp Bulletin'}
@@ -126,26 +126,28 @@ export default function BulletinExporter({ bulletins = [] }) {
 
   return (
     <section
-      className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 shadow-lg"
+      className="rounded-3xl border border-white/[0.08] bg-[#0b1722]/90 p-4 shadow-[0_20px_60px_rgba(0,0,0,.16)] sm:p-5"
       aria-labelledby="be-title"
     >
-      <div className="mb-3 flex items-center gap-2">
-        <MessageSquareText className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+      <div className="mb-4 flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-200/[0.08] text-emerald-100">
+          <MessageSquareText className="h-5 w-5" aria-hidden="true" />
+        </span>
         <div>
-          <h2 id="be-title" className="text-base font-bold text-white">
-            WhatsApp Bulletin Exporter
+          <h2 id="be-title" className="text-lg font-bold text-white">
+            Shareable bulletin
           </h2>
-          <p className="text-xs text-slate-400">
-            Select an approved alert to copy for RWA &amp; Gram Panchayat WhatsApp groups.
+          <p className="mt-0.5 text-xs text-slate-400">
+            Review and copy an approved community update.
           </p>
         </div>
       </div>
 
       {!selected ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/60 py-10 text-center">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-[#07111c]/75 px-4 py-8 text-center">
           <Inbox className="h-7 w-7 text-slate-500" aria-hidden="true" />
-          <p className="mt-2 text-xs font-semibold text-slate-300">No approved bulletins yet</p>
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-3 text-sm font-semibold text-slate-200">No approved bulletins yet</p>
+          <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
             Approve or edit an alert in the Approval Queue to generate a bulletin.
           </p>
         </div>
@@ -159,7 +161,7 @@ export default function BulletinExporter({ bulletins = [] }) {
               id="be-select"
               value={selected.key}
               onChange={(e) => setSelectedKey(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-white focus:border-emerald-500 focus:outline-none"
+              className="min-h-11 w-full rounded-xl border border-white/10 bg-[#07111c] px-3.5 py-2 text-sm font-semibold text-white outline-none transition focus:border-emerald-200/50"
             >
               {options.map((b) => (
                 <option key={b.key} value={b.key}>

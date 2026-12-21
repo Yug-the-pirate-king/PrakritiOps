@@ -1,9 +1,9 @@
-import { House, Bus, Wifi, WifiOff } from 'lucide-react'
+import { House, Bus, WifiOff } from 'lucide-react'
 import { LANGS } from '../lib/i18n.js'
 
 function Segmented({ options, value, onChange, label }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-xl bg-slate-800 p-1 gap-1">
+    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-xl border border-white/[0.08] bg-white/[0.035] p-1">
       {options.map((o) => {
         const active = o.value === value
         return (
@@ -13,7 +13,7 @@ function Segmented({ options, value, onChange, label }) {
             aria-checked={active}
             onClick={() => onChange(o.value)}
             className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-semibold transition
-              ${active ? 'bg-white text-slate-900 shadow' : 'text-slate-300 hover:text-white'}`}
+              ${active ? 'bg-emerald-200 text-[#092019] shadow-sm' : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'}`}
           >
             {o.icon}
             {o.label}
@@ -31,13 +31,12 @@ export function StatusBadge({ online, fromCache, lastUpdated, s }) {
   const live = online && !fromCache
   return (
     <div className="flex flex-col items-end gap-0.5" aria-live="polite">
-      <div
-        className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold tracking-wide
-          ${live ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/40' : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/40'}`}
-      >
-        {live ? <Wifi size={14} /> : <WifiOff size={14} />}
-        <span>{live ? s.online : s.offline}</span>
-      </div>
+      {!live && (
+        <div className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold tracking-wide text-amber-200 ring-1 ring-amber-400/30">
+          <WifiOff size={14} />
+          <span>{s.offline}</span>
+        </div>
+      )}
       <span className="whitespace-nowrap text-[11px] text-slate-400">
         {s.lastUpdated} {time}
       </span>
@@ -47,23 +46,26 @@ export function StatusBadge({ online, fromCache, lastUpdated, s }) {
 
 export default function Header({ s, role, setRole, lang, setLang, region, setRegion, online, fromCache, lastUpdated }) {
   return (
-    <header className="sticky top-0 z-20 bg-slate-950/95 backdrop-blur border-b border-slate-800 px-4 pt-3 pb-3 space-y-3">
+    <header className="border-b border-white/[0.07] bg-[#09141f]/75 px-4 py-4 sm:px-6">
+      <div className="mx-auto max-w-[1440px] space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-extrabold text-white leading-tight">{s.appName}</h1>
-          <p className="text-xs text-slate-400">{s.tagline}</p>
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300/80">{s.citizenTitle}</p>
+          <h1 className="mt-0.5 text-lg font-extrabold leading-tight text-white sm:text-xl">{s.tagline}</h1>
         </div>
         <StatusBadge online={online} fromCache={fromCache} lastUpdated={lastUpdated} s={s} />
       </div>
 
-      <Segmented
-        label="Language"
-        value={lang}
-        onChange={setLang}
-        options={LANGS.map((l) => ({ value: l.code, label: l.label }))}
-      />
+      <div className="max-w-[720px]">
+        <Segmented
+          label="Language"
+          value={lang}
+          onChange={setLang}
+          options={LANGS.map((l) => ({ value: l.code, label: l.label }))}
+        />
+      </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(200px,.65fr)] lg:max-w-[720px]">
         <Segmented
           label="Role"
           value={role}
@@ -77,11 +79,12 @@ export default function Header({ s, role, setRole, lang, setLang, region, setReg
           aria-label={s.region}
           value={region}
           onChange={(e) => setRegion(e.target.value)}
-          className="rounded-xl bg-slate-800 text-white text-sm font-semibold px-3 py-2 border-0 outline-none focus:ring-2 focus:ring-white/40"
+          className="min-h-11 w-full rounded-xl border border-white/[0.08] bg-white/[0.045] px-3 py-2 text-sm font-semibold text-white outline-none transition focus:ring-2 focus:ring-emerald-300/60"
         >
           <option value="DELHI">{s.delhi}</option>
           <option value="MAHARASHTRA">{s.maharashtra}</option>
         </select>
+      </div>
       </div>
     </header>
   )

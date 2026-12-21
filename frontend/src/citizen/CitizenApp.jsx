@@ -41,7 +41,7 @@ export default function CitizenApp() {
   ]
 
   return (
-    <div lang={lang} className="mx-auto min-h-screen max-w-md bg-slate-950 pb-24">
+    <div lang={lang} className="citizen-shell mx-auto min-h-screen max-w-6xl pb-28 sm:pb-8">
       <Header
         s={s}
         role={role}
@@ -55,7 +55,38 @@ export default function CitizenApp() {
         lastUpdated={lastUpdated}
       />
 
-      <main className="px-4 pt-4">
+      <nav className="mx-auto hidden max-w-6xl px-4 pt-4 sm:block sm:px-6" aria-label="Citizen sections">
+        <ul className="flex w-fit items-center gap-1 rounded-2xl border border-white/[0.08] bg-[#0a1520]/90 p-1">
+          {tabs.map(({ id, label, icon: Icon, danger, badge }) => {
+            const active = tab === id
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => setTab(id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition
+                    ${active
+                      ? danger
+                        ? 'bg-rose-300/[0.12] text-rose-100'
+                        : 'bg-white/[0.09] text-white'
+                      : 'text-slate-400 hover:bg-white/[0.045] hover:text-slate-100'}`}
+                >
+                  <Icon size={17} strokeWidth={active ? 2.5 : 2} />
+                  {label}
+                  {badge > 0 && (
+                    <span className="rounded-full bg-amber-300 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
+                      {badge}
+                    </span>
+                  )}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+
+      <main className={`mx-auto px-4 py-5 sm:px-6 ${tab === 'alerts' ? 'max-w-6xl' : 'max-w-2xl'}`}>
         {tab === 'alerts' && (
           <AlertsTab
             s={s}
@@ -85,10 +116,10 @@ export default function CitizenApp() {
       </main>
 
       <nav
-        className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t border-slate-800 bg-slate-950/95 backdrop-blur"
+        className="fixed bottom-0 left-1/2 z-30 w-full max-w-xl -translate-x-1/2 border border-b-0 border-white/10 bg-[#0a1520]/95 shadow-[0_-12px_36px_rgba(0,0,0,.3)] backdrop-blur-xl sm:hidden"
         aria-label="Main"
       >
-        <ul className="grid grid-cols-3">
+        <ul className="grid grid-cols-3 pb-[env(safe-area-inset-bottom)] sm:pb-0">
           {tabs.map(({ id, label, icon: Icon, danger, badge }) => {
             const active = tab === id
             return (
@@ -96,8 +127,8 @@ export default function CitizenApp() {
                 <button
                   onClick={() => setTab(id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative flex w-full flex-col items-center gap-1 py-3 text-xs font-bold
-                    ${active ? (danger ? 'text-red-400' : 'text-white') : 'text-slate-500'}`}
+                  className={`relative flex min-h-16 w-full flex-col items-center justify-center gap-1 py-2 text-xs font-bold transition
+                    ${active ? (danger ? 'text-rose-300' : 'text-emerald-200') : 'text-slate-500 hover:text-slate-200'}`}
                 >
                   <Icon size={24} strokeWidth={active ? 2.75 : 2} />
                   {label}

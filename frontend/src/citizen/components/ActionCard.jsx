@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Thermometer, Waves, Wind, Droplets, Volume2, Square, ShieldCheck, CircleAlert } from 'lucide-react'
+import {
+  Thermometer,
+  Waves,
+  Wind,
+  Droplets,
+  Volume2,
+  Square,
+  ShieldCheck,
+  CircleAlert,
+  Clock3,
+} from 'lucide-react'
 import { speak, stopSpeaking, isSpeechSupported } from '../lib/speech.js'
 import { LANGS } from '../lib/i18n.js'
 
@@ -10,12 +20,31 @@ const HAZARD_ICON = {
   DROUGHT: Droplets,
 }
 
-// High-contrast colours by severity tier (from the ML engine's severity_tier).
 const SEVERITY_STYLE = {
-  Critical: { card: 'bg-red-600', chip: 'bg-white text-red-700', step: 'bg-red-800/60' },
-  High: { card: 'bg-orange-600', chip: 'bg-white text-orange-700', step: 'bg-orange-800/60' },
-  Moderate: { card: 'bg-amber-400 text-slate-950', chip: 'bg-slate-950 text-amber-300', step: 'bg-amber-200/70' },
-  Low: { card: 'bg-sky-600', chip: 'bg-white text-sky-700', step: 'bg-sky-800/60' },
+  Critical: {
+    accent: 'bg-rose-400',
+    badge: 'border-rose-300/20 bg-rose-300/[0.1] text-rose-200',
+    icon: 'bg-rose-300/[0.11] text-rose-200',
+    step: 'border-rose-200/[0.08]',
+  },
+  High: {
+    accent: 'bg-orange-300',
+    badge: 'border-orange-200/20 bg-orange-200/[0.1] text-orange-100',
+    icon: 'bg-orange-200/[0.1] text-orange-100',
+    step: 'border-orange-200/[0.08]',
+  },
+  Moderate: {
+    accent: 'bg-amber-300',
+    badge: 'border-amber-200/20 bg-amber-200/[0.1] text-amber-100',
+    icon: 'bg-amber-200/[0.1] text-amber-100',
+    step: 'border-amber-200/[0.08]',
+  },
+  Low: {
+    accent: 'bg-emerald-300',
+    badge: 'border-emerald-200/20 bg-emerald-200/[0.1] text-emerald-100',
+    icon: 'bg-emerald-200/[0.1] text-emerald-100',
+    step: 'border-emerald-200/[0.08]',
+  },
 }
 
 export default function ActionCard({ alert, role, lang, s }) {
@@ -27,9 +56,11 @@ export default function ActionCard({ alert, role, lang, s }) {
   const steps = (role === 'commuter' ? alert.commuter_steps : alert.resident_steps)[lang] || []
   const summary = alert.summary[lang] || alert.summary.en
   const hazardName = s.hazards[alert.hazard_type] || alert.hazard_type
-  const isLight = alert.severity_tier === 'Moderate'
+  const approvedTime = new Date(alert.approved_at).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 
-  // Stop voice if the card's language/role changes or it unmounts.
   useEffect(() => {
     stopSpeaking()
     setSpeaking(false)
@@ -58,62 +89,67 @@ export default function ActionCard({ alert, role, lang, s }) {
   }
 
   return (
-    <article
-      className={`rounded-2xl p-4 shadow-lg ${style.card} ${isLight ? '' : 'text-white'}`}
-      aria-label={`${hazardName} — ${s.severity[alert.severity_tier] || alert.severity_tier}`}
-    >
-      <div className="flex items-start gap-3">
-        <div className={`shrink-0 rounded-xl p-2.5 ${isLight ? 'bg-slate-950/10' : 'bg-white/15'}`}>
-          <Icon size={32} strokeWidth={2.5} aria-hidden />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-extrabold leading-tight">{hazardName}</h2>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-black uppercase ${style.chip}`}>
-              {s.severity[alert.severity_tier] || alert.severity_tier}
-            </span>
+    <article className="overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0b1722] shadow-[0_18px_55px_rgba(0,0,0,.22)]">
+      <div className={`h-1 ${style.accent}`} />
+      <div className="p-4 sm:p-5">
+        <div className="flex items-start gap-3">
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${style.icon}`}>
+            <Icon size={24} strokeWidth={2.1} aria-hidden="true" />
           </div>
-          <p className="text-xs opacity-80">{alert.ward}</p>
+          <div className="min-w-0 flex-1 pt-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-extrabold leading-tight text-white">{hazardName}</h2>
+              <span className={`rounded-full border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide ${style.badge}`}>
+                {s.severity[alert.severity_tier] || alert.severity_tier}
+              </span>
+            </div>
+            <p className="mt-1 text-sm font-medium text-slate-400">{alert.ward}</p>
+          </div>
         </div>
-      </div>
 
-      <p className="mt-3 text-base font-semibold leading-snug">{summary}</p>
+        <p className="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.035] px-4 py-3 text-[15px] font-medium leading-relaxed text-slate-100">
+          {summary}
+        </p>
 
-      <p className="mt-3 text-xs font-black uppercase tracking-wider opacity-80">{s.whatToDo}</p>
-      <ol className="mt-1.5 space-y-2">
-        {steps.map((step, i) => (
-          <li key={i} className={`flex gap-3 rounded-xl p-3 ${style.step}`}>
-            <span
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base font-black
-                ${isLight ? 'bg-slate-950 text-amber-300' : 'bg-white text-slate-900'}`}
-            >
-              {i + 1}
-            </span>
-            <span className="text-[17px] font-semibold leading-snug">{step}</span>
-          </li>
-        ))}
-      </ol>
-
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <button
-          onClick={toggleVoice}
-          className={`flex items-center gap-2 rounded-xl px-4 py-3 text-base font-bold active:scale-95 transition
-            ${isLight ? 'bg-slate-950 text-white' : 'bg-white text-slate-900'}`}
-          aria-pressed={speaking}
-        >
-          {speaking ? <Square size={20} /> : <Volume2 size={20} />}
-          {speaking ? s.stop : s.listen}
-        </button>
-        <div className="flex items-center gap-1 text-[11px] font-semibold opacity-85 text-right">
-          <ShieldCheck size={14} aria-hidden />
-          <span>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-slate-400">{s.whatToDo}</p>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-200/80">
+            <ShieldCheck size={13} aria-hidden="true" />
             {s.approvedBy}
-            <br />
-            {new Date(alert.approved_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </span>
         </div>
+
+        <ol className="mt-2.5 space-y-2">
+          {steps.map((step, index) => (
+            <li
+              key={index}
+              className={`flex items-start gap-3 rounded-2xl border bg-white/[0.025] p-3.5 ${style.step}`}
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.08] text-sm font-extrabold text-white">
+                {index + 1}
+              </span>
+              <span className="pt-0.5 text-[15px] font-medium leading-relaxed text-slate-100">{step}</span>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
+          <button
+            type="button"
+            onClick={toggleVoice}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-200 px-4 py-2.5 text-sm font-extrabold text-[#092019] transition hover:bg-emerald-100 active:scale-[.98]"
+            aria-pressed={speaking}
+          >
+            {speaking ? <Square size={17} /> : <Volume2 size={18} />}
+            {speaking ? s.stop : s.listen}
+          </button>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400">
+            <Clock3 size={14} aria-hidden="true" />
+            {approvedTime}
+          </span>
+        </div>
+        {voiceNote && <p className="mt-3 text-xs font-semibold text-amber-200">{voiceNote}</p>}
       </div>
-      {voiceNote && <p className="mt-2 text-xs font-semibold opacity-90">{voiceNote}</p>}
     </article>
   )
 }

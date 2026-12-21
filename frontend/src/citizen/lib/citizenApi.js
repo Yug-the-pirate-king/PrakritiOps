@@ -2,7 +2,7 @@
 import { isNetworkAvailable } from '../../api/client.js';
 import { MOCK_ALERTS, MOCK_SHELTERS } from '../mock/mockAlerts.js';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_BASE || '';
 export const FORCE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 const HAZARD_MAP = {

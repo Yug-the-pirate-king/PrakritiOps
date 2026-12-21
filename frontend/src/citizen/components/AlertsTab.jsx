@@ -1,68 +1,153 @@
-import { MapPin, Navigation, CircleAlert } from 'lucide-react'
+import { CircleAlert, MapPin, Navigation, Phone, ShieldCheck } from 'lucide-react'
 import ActionCard from './ActionCard.jsx'
 
 const SEVERITY_RANK = { Critical: 0, High: 1, Moderate: 2, Low: 3 }
-const SHELTER_EMOJI = { COOLING: '❄️', SHELTER: '🏫', HOSPITAL: '🏥', WATER: '💧' }
+const SHELTER_MARK = { COOLING: 'C', SHELTER: 'S', HOSPITAL: 'H', WATER: 'W' }
 
 export default function AlertsTab({ s, alerts, shelters, role, lang, region, isDemo, online, loading }) {
   const visible = alerts
-    .filter((a) => a.region === region)
+    .filter((alert) => alert.region === region)
     .sort(
       (a, b) =>
         (SEVERITY_RANK[a.severity_tier] ?? 9) - (SEVERITY_RANK[b.severity_tier] ?? 9) ||
         new Date(b.approved_at) - new Date(a.approved_at),
     )
-  const places = shelters.filter((p) => p.region === region)
+  const places = shelters.filter((place) => place.region === region)
 
   return (
-    <div className="space-y-4">
-      {isDemo && (
-        <div className="flex items-center gap-2 rounded-xl bg-slate-800 px-3 py-2 text-xs text-slate-300">
-          <CircleAlert size={14} /> {s.demoData}
-        </div>
-      )}
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(290px,.75fr)]">
+      <div className="space-y-4">
+        {isDemo && (
+          <div className="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/[0.07] px-4 py-3 text-sm text-amber-100">
+            <CircleAlert className="mt-0.5 shrink-0 text-amber-300" size={17} />
+            <div>
+              <p className="font-semibold">{s.demoData}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-amber-100/65">
+                {s.demoDisclaimer}
+              </p>
+            </div>
+          </div>
+        )}
 
-      {loading && !visible.length ? (
-        <div className="space-y-3" aria-busy="true">
-          {[0, 1].map((i) => (
-            <div key={i} className="h-56 animate-pulse rounded-2xl bg-slate-800" />
-          ))}
-        </div>
-      ) : visible.length ? (
-        visible.map((a) => <ActionCard key={a.thread_id} alert={a} role={role} lang={lang} s={s} />)
-      ) : (
-        <p className="rounded-2xl bg-slate-800 p-5 text-center text-base text-slate-200">{s.noAlerts}</p>
-      )}
-
-      {places.length > 0 && (
-        <section className="rounded-2xl bg-slate-900 p-4 ring-1 ring-slate-800">
-          <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-white">
-            <MapPin size={18} /> {s.shelters}
-          </h3>
-          <ul className="space-y-2">
-            {places.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-800 px-3 py-3">
-                <span className="text-[15px] font-semibold text-slate-100">
-                  <span className="mr-2" aria-hidden>
-                    {SHELTER_EMOJI[p.type] || '📍'}
-                  </span>
-                  {(lang === 'hi' && p.name_hi) || (lang === 'mr' && p.name_mr) || p.name}
-                </span>
-                {online && p.lat != null && (
-                  <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900"
-                  >
-                    <Navigation size={14} /> {s.openMap}
-                  </a>
-                )}
-              </li>
+        {loading && !visible.length ? (
+          <div className="space-y-3" aria-busy="true" aria-label="Loading alerts">
+            {[0, 1].map((item) => (
+              <div key={item} className="h-64 animate-pulse rounded-3xl border border-white/[0.06] bg-white/[0.035]" />
             ))}
-          </ul>
+          </div>
+        ) : visible.length ? (
+          <div className="space-y-4">
+            <div className="flex items-end justify-between gap-3 px-1">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300/75">
+                  {region === 'DELHI' ? s.delhi : s.maharashtra}
+                </p>
+                <h2 className="mt-1 text-xl font-bold text-white">{s.tabAlerts}</h2>
+              </div>
+              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-semibold text-slate-300">
+                {s.alertCount(visible.length)}
+              </span>
+            </div>
+            {visible.map((alert) => (
+              <ActionCard key={alert.thread_id} alert={alert} role={role} lang={lang} s={s} />
+            ))}
+          </div>
+        ) : (
+          <section className="relative overflow-hidden rounded-3xl border border-emerald-300/15 bg-gradient-to-br from-emerald-300/[0.08] via-[#0c1a25] to-[#0b1621] p-6 sm:p-8">
+            <div className="absolute -right-10 -top-16 h-52 w-52 rounded-full bg-emerald-300/[0.06] blur-3xl" />
+            <div className="relative flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-emerald-200/15 bg-emerald-200/[0.08] text-emerald-200">
+                <ShieldCheck size={24} />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-200/75">
+                  {s.areaStatus}
+                </p>
+                <h2 className="mt-1 text-lg font-bold leading-snug text-white">{s.allClear}</h2>
+                <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-400">
+                  {s.allClearHint}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+
+      <aside className="space-y-4 lg:sticky lg:top-28">
+        <section className="rounded-3xl border border-white/[0.08] bg-[#0b1722]/90 p-4 shadow-[0_16px_50px_rgba(0,0,0,.16)] sm:p-5">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-300/[0.1] text-sky-200">
+                <MapPin size={19} />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-white">{s.shelters}</h2>
+                <p className="mt-0.5 text-xs text-slate-400">{s.safePlacesHint}</p>
+              </div>
+            </div>
+            {places.length > 0 && (
+              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-bold text-slate-300">
+                {places.length}
+              </span>
+            )}
+          </div>
+
+          {places.length ? (
+            <ul className="space-y-2">
+              {places.map((place) => (
+                <li
+                  key={place.id}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-3 transition hover:border-white/[0.12] hover:bg-white/[0.045]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-700/60 text-xs font-black text-slate-200">
+                      {SHELTER_MARK[place.type] || '•'}
+                    </span>
+                    <span className="min-w-0 text-sm font-semibold leading-snug text-slate-100">
+                      {(lang === 'hi' && place.name_hi) || (lang === 'mr' && place.name_mr) || place.name}
+                    </span>
+                  </div>
+                  {online && place.lat != null && (
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`${s.openMap}: ${place.name}`}
+                      className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 text-xs font-bold text-slate-200 transition hover:bg-white/[0.12]"
+                    >
+                      <Navigation size={14} />
+                      <span className="hidden sm:inline">{s.openMap}</span>
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-2xl border border-dashed border-white/10 px-4 py-6 text-center text-sm text-slate-400">
+              {s.noSafePlaces}
+            </p>
+          )}
         </section>
-      )}
+
+        <section className="rounded-3xl border border-rose-300/15 bg-rose-400/[0.055] p-4 sm:p-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-300/10 text-rose-200">
+              <Phone size={18} />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-white">{s.n112}</h2>
+              <p className="mt-0.5 text-xs text-slate-400">{s.sosHint}</p>
+            </div>
+          </div>
+          <a
+            href="tel:112"
+            className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-rose-300 px-4 py-3 text-sm font-extrabold text-[#271019] transition hover:bg-rose-200 active:scale-[.99]"
+          >
+            <Phone size={17} />
+            {s.call} 112
+          </a>
+        </section>
+      </aside>
     </div>
   )
 }

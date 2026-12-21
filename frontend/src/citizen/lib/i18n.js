@@ -8,7 +8,15 @@ export const LANGS = [
 export const STRINGS = {
   en: {
     appName: 'PrakritiOps',
+    citizenTitle: 'CITIZEN SAFETY',
     tagline: 'What to do, right now',
+    areaStatus: 'AREA STATUS',
+    demoDisclaimer: 'Example content for practice only — not a live public warning.',
+    allClear: 'No active warnings',
+    allClearHint: 'Keep this guide available. If conditions change, use SOS or report to reach your local coordinator.',
+    alertCount: (n) => `${n} ${n === 1 ? 'alert' : 'alerts'}`,
+    safePlacesHint: 'Keep these nearby, even offline',
+    noSafePlaces: 'No saved safe places for this area yet.',
     resident: 'Resident',
     commuter: 'Commuter',
     region: 'Area',
@@ -76,7 +84,15 @@ export const STRINGS = {
 
   hi: {
     appName: 'PrakritiOps',
+    citizenTitle: 'नागरिक सुरक्षा',
     tagline: 'अभी क्या करें',
+    areaStatus: 'क्षेत्र की स्थिति',
+    demoDisclaimer: 'केवल अभ्यास के लिए उदाहरण — यह लाइव सार्वजनिक चेतावनी नहीं है।',
+    allClear: 'अभी कोई सक्रिय चेतावनी नहीं',
+    allClearHint: 'इस मार्गदर्शिका को पास रखें। स्थिति बदले तो SOS या सूचना टैब से स्थानीय समन्वयक तक पहुँचें।',
+    alertCount: (n) => `${n} चेतावनी`,
+    safePlacesHint: 'ऑफलाइन में भी इन जगहों की जानकारी रखें',
+    noSafePlaces: 'इस क्षेत्र के लिए सुरक्षित स्थान सेव नहीं हैं।',
     resident: 'निवासी',
     commuter: 'यात्री',
     region: 'क्षेत्र',
@@ -142,7 +158,15 @@ export const STRINGS = {
 
   mr: {
     appName: 'PrakritiOps',
+    citizenTitle: 'नागरिक सुरक्षा',
     tagline: 'आत्ता काय करायचे',
+    areaStatus: 'भागाची स्थिती',
+    demoDisclaimer: 'फक्त सरावासाठी उदाहरण — ही थेट सार्वजनिक सूचना नाही.',
+    allClear: 'सध्या सक्रिय इशारा नाही',
+    allClearHint: 'ही मार्गदर्शिका जवळ ठेवा. परिस्थिती बदलल्यास SOS किंवा माहिती टॅबद्वारे स्थानिक समन्वयकांशी संपर्क साधा.',
+    alertCount: (n) => `${n} इशारे`,
+    safePlacesHint: 'ऑफलाइन असतानाही ही ठिकाणे जवळ ठेवा',
+    noSafePlaces: 'या भागासाठी सुरक्षित ठिकाणे जतन केलेली नाहीत.',
     resident: 'रहिवासी',
     commuter: 'प्रवासी',
     region: 'भाग',
