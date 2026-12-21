@@ -10,7 +10,9 @@ import {
   MapPin,
   Menu,
   MessageSquareWarning,
+  Phone,
   Radio,
+  Route,
   SlidersHorizontal,
   Sun,
   User,
@@ -23,6 +25,7 @@ import ReportTab from './components/ReportTab.jsx';
 import { LANGS, t } from './lib/i18n.js';
 import { speak, stopSpeaking } from './lib/speech.js';
 import { fetchNearbyHelp } from './lib/citizenApi.js';
+import { useRoadRoute } from './lib/useRoadRoute.js';
 import {
   useAlerts,
   useCurrentLocation,
@@ -54,6 +57,7 @@ export default function CitizenApp() {
   const [quickFlash, setQuickFlash] = useState(false);
   const [speakingDaily, setSpeakingDaily] = useState(false);
   const [nearbyHelpRequests, setNearbyHelpRequests] = useState([]);
+  const [routeSelection, setRouteSelection] = useState(null);
   const closeSheetBtnRef = useRef(null);
 
   useEffect(() => {
@@ -83,8 +87,19 @@ export default function CitizenApp() {
   const regionAlerts = alerts.filter((a) => a.region === region);
   const regionShelters = shelters.filter((p) => p.region === region);
   const centerCfg = REGION_CENTERS[region] || REGION_CENTERS.MUMBAI;
+  const roadRoute = useRoadRoute(routeSelection);
   const activeCoords = userCoords || centerCfg;
   const liveTracking = online && !fromCache;
+  const weatherSource = String(dailyStatus?.source || '').toLowerCase();
+  const liveWeather =
+    online &&
+    Boolean(weatherSource) &&
+    !weatherSource.includes('fallback') &&
+    weatherSource !== 'routine_baseline' &&
+    weatherSource !== 'cached_baseline';
+  const weatherUpdatedAt = dailyStatus?.updated_at
+    ? new Date(dailyStatus.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : '—';
   const userLat = userCoords?.lat;
   const userLng = userCoords?.lng;
 
@@ -173,6 +188,18 @@ export default function CitizenApp() {
     setActiveSheet((prev) => (prev === name ? null : name));
   };
 
+  const showRoute = ({ lat, lng, label }) => {
+    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) return;
+    setRouteSelection({
+      id: `${Date.now()}-${lat}-${lng}`,
+      origin: userCoords || centerCfg,
+      originIsApproximate: !userCoords,
+      destination: { lat: Number(lat), lng: Number(lng) },
+      destinationLabel: label || 'Selected destination',
+    });
+    setActiveSheet(null);
+  };
+
   return (
     <div
       lang={lang}
@@ -185,6 +212,8 @@ export default function CitizenApp() {
           shelters={shelters}
           alerts={alerts}
           nearbyHelpRequests={nearbyHelpRequests}
+          roadRoute={roadRoute}
+          dailyStatus={dailyStatus}
           userCoords={userCoords}
           onLocateMe={refreshLocation}
         />
@@ -252,13 +281,19 @@ export default function CitizenApp() {
             <button
               type="button"
               onClick={() => toggleSheet('alerts')}
-              className="flex min-w-0 items-center gap-1.5 text-left text-[11px] font-bold text-slate-700 hover:text-slate-950"
+              className="flex min-w-0 flex-col items-start gap-1 text-left text-[11px] font-bold text-slate-700 hover:text-slate-950"
             >
-              <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800">
-                Risk {dailyStatus?.risk_score ?? '--'}
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800">
+                  Risk {dailyStatus?.risk_score ?? '--'}
+                </span>
+                <span className="tabular-nums truncate">
+                  {dailyStatus?.temp_c ?? 31.8}°C · AQI {Math.round(dailyStatus?.aqi ?? 114)}
+                </span>
               </span>
-              <span className="tabular-nums truncate">
-                {dailyStatus?.temp_c ?? 31.8}°C · AQI {Math.round(dailyStatus?.aqi ?? 114)}
+              <span className={`inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wide ${liveWeather ? 'text-emerald-700' : 'text-amber-700'}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${liveWeather ? 'bg-emerald-600' : 'bg-amber-600'}`} />
+                {liveWeather ? s.weatherLive : s.weatherSample} · {s.weatherUpdated} {weatherUpdatedAt}
               </span>
             </button>
 
@@ -294,6 +329,36 @@ export default function CitizenApp() {
             </div>
           </div>
         </div>
+
+        {routeSelection && roadRoute.status !== 'idle' && (
+          <section className="pointer-events-auto mt-2 flex max-w-xl items-start gap-2.5 rounded-2xl border border-blue-200 bg-white/97 px-3.5 py-2.5 shadow-lg shadow-slate-900/10 backdrop-blur-md">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+              <Route size={16} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-extrabold text-slate-900">
+                {s.routeTitle} · {routeSelection.destinationLabel}
+              </p>
+              <p className="mt-0.5 text-[10px] leading-relaxed text-slate-600">
+                {roadRoute.status === 'loading'
+                  ? s.routeLoading
+                  : roadRoute.status === 'ready'
+                  ? `${(roadRoute.distance_m / 1000).toFixed(1)} km · ${Math.max(1, Math.round(roadRoute.duration_s / 60))} min`
+                  : s.routeUnavailable}
+                {routeSelection.originIsApproximate ? ` · ${s.routeApproximate}` : ''}
+              </p>
+              <p className="mt-1 text-[9px] leading-relaxed text-amber-800">{s.routeDisclaimer}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRouteSelection(null)}
+              aria-label={s.routeClose}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+            >
+              <X size={15} />
+            </button>
+          </section>
+        )}
       </div>
 
       {/* Mobile Tap-to-Close Backdrop */}
@@ -356,6 +421,9 @@ export default function CitizenApp() {
               dailyStatus={dailyStatus}
               refreshingDaily={refreshingDaily}
               onRefreshDaily={refreshDaily}
+              userCoords={userCoords}
+              onLocateMe={refreshLocation}
+              onShowRoute={showRoute}
             />
           )}
 
@@ -371,6 +439,9 @@ export default function CitizenApp() {
               online={online}
               loading={loading}
               showSheltersOnly
+              userCoords={userCoords}
+              onLocateMe={refreshLocation}
+              onShowRoute={showRoute}
             />
           )}
 
@@ -397,6 +468,7 @@ export default function CitizenApp() {
               initialNearbyHelpRequests={nearbyHelpRequests}
               onImSafe={imSafe}
               onRequestHelp={requestNearbyHelp}
+              onShowRoute={showRoute}
             />
           )}
 
@@ -499,7 +571,7 @@ export default function CitizenApp() {
         </aside>
       )}
 
-      {/* Floating Bottom Check-In + Icon Circles + Giant Red SOS Dock */}
+      {/* Floating Bottom Check-In + Icon Circles + Giant Red SOS Dock (Dribbble style) */}
       <div className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-[470] flex w-full max-w-md -translate-x-1/2 flex-col items-center gap-2.5 px-3 md:left-auto md:right-6 md:w-auto md:translate-x-0">
         {/* Check In Pill */}
         <button
@@ -522,7 +594,7 @@ export default function CitizenApp() {
           {checkInSaved ? 'Checked In Safe!' : 'Check In (I’m Safe)'}
         </button>
 
-        {/* Row 1: 4 Clean Distinct Action Circles (No Duplicates) */}
+        {/* Row 1: 4 Floating White Action Circles */}
         <div role="toolbar" aria-label="Quick citizen actions" className="pointer-events-auto flex items-center justify-center gap-3">
           <button
             type="button"
