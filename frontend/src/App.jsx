@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom';
-import { Shield, Smartphone, UserCheck, Wifi, WifiOff } from 'lucide-react';
+import { Compass, Shield, Smartphone, UserCheck, Wifi, WifiOff } from 'lucide-react';
 import {
   getSimulatedOffline,
   isNetworkAvailable,
@@ -11,6 +11,7 @@ import { getPendingReportCount } from './db/offlineDb';
 import { db as citizenDb } from './citizen/lib/db';
 import { syncReportQueue } from './citizen/lib/hooks';
 import CitizenApp from './citizen/CitizenApp';
+import OverviewPage from './OverviewPage';
 
 const CoordinatorApp = lazy(() => import('./coordinator/CoordinatorApp'));
 
@@ -89,6 +90,20 @@ export default function App() {
               className="order-3 flex w-full items-center gap-1 rounded-2xl border border-white/[0.08] bg-white/[0.035] p-1 sm:order-none sm:mx-auto sm:w-auto"
             >
               <NavLink
+                to="/"
+                end
+                className={({ isActive }) =>
+                  `inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition sm:flex-none sm:px-4 ${
+                    isActive
+                      ? 'bg-sky-200 text-slate-950 shadow-sm'
+                      : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
+                  }`
+                }
+              >
+                <Compass className="h-4 w-4" />
+                <span>Start Here</span>
+              </NavLink>
+              <NavLink
                 to="/citizen"
                 className={({ isActive }) =>
                   `inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition sm:flex-none sm:px-4 ${
@@ -160,7 +175,7 @@ export default function App() {
 
         <main className="min-h-[calc(100vh-72px)]">
           <Routes>
-            <Route path="/" element={<Navigate to="/citizen" replace />} />
+            <Route path="/" element={<OverviewPage />} />
             <Route
               path="/citizen"
               element={<CitizenApp isOnline={isOnline} onQueueChanged={refreshQueueCount} />}
@@ -173,7 +188,7 @@ export default function App() {
                 </Suspense>
               }
             />
-            <Route path="*" element={<Navigate to="/citizen" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
       </div>

@@ -70,13 +70,14 @@ export default function CoordinatorApp({ isOnline }) {
     return () => clearInterval(timer);
   }, [isOnline]);
 
-  const handleRunChaos = async () => {
+  const runScenario = async (scenarioId) => {
     setLoading(true);
     try {
-      await chaosSimulate(selectedScenario);
-      if (selectedScenario.startsWith('mumbai_')) {
+      setSelectedScenario(scenarioId);
+      await chaosSimulate(scenarioId);
+      if (scenarioId.startsWith('mumbai_')) {
         setActiveRegion('mumbai');
-      } else if (selectedScenario === 'maharashtra_water_crisis') {
+      } else if (scenarioId === 'maharashtra_water_crisis') {
         setActiveRegion('north_maharashtra');
       } else {
         setActiveRegion('delhi');
@@ -86,6 +87,8 @@ export default function CoordinatorApp({ isOnline }) {
       setLoading(false);
     }
   };
+
+  const handleRunChaos = () => runScenario(selectedScenario);
 
   const handleTriggerLive = async () => {
     setLoading(true);
@@ -171,9 +174,36 @@ export default function CoordinatorApp({ isOnline }) {
             <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-200/75">DEMO CONTROLS</p>
             <h2 className="mt-1 text-base font-bold text-white">Run a response scenario</h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              Simulations create drafts only. Emergency alerts still need coordinator approval.
+              New here? Click any quick button below — AI drafts the alert and pauses in the Approval Queue below until you Approve or Reject.
             </p>
           </div>
+        </div>
+
+        <div className="mb-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => runScenario('mumbai_false_alarm')}
+            className="rounded-xl border border-amber-300/25 bg-amber-300/[0.08] px-3 py-2 text-xs font-bold text-amber-100 transition hover:bg-amber-300/[0.15] disabled:opacity-50"
+          >
+            1. Test False Alarm (Andheri Sensor)
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => runScenario('mumbai_flash_flood')}
+            className="rounded-xl border border-rose-300/25 bg-rose-300/[0.08] px-3 py-2 text-xs font-bold text-rose-100 transition hover:bg-rose-300/[0.15] disabled:opacity-50"
+          >
+            2. Simulate Mumbai Flood (Dadar / Hindmata)
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => runScenario('delhi_aqi_heatwave')}
+            className="rounded-xl border border-sky-300/25 bg-sky-300/[0.08] px-3 py-2 text-xs font-bold text-sky-100 transition hover:bg-sky-300/[0.15] disabled:opacity-50"
+          >
+            3. Simulate Delhi Severe AQI + Heat
+          </button>
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-[minmax(240px,1fr)_auto_auto]">

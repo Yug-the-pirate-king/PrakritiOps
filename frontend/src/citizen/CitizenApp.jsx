@@ -16,7 +16,7 @@ const DEFAULT_WARD = {
 }
 
 export default function CitizenApp() {
-  const [lang, setLang] = usePersistentState('po.lang', 'hi')
+  const [lang, setLang] = usePersistentState('po.lang.v2', 'en')
   const [role, setRole] = usePersistentState('po.role', 'resident')
   const [region, setRegion] = usePersistentState('po.region.v2', 'MUMBAI')
   const [tab, setTab] = useState('alerts')

@@ -31,18 +31,20 @@ echo.
 echo Waiting for servers to initialize...
 timeout /t 3 /nobreak >nul
 
-echo Opening Coordinator Console in default browser...
-start "" "http://localhost:5173/coordinator"
+echo Opening PrakritiOps overview in default browser...
+start "" "http://localhost:5173/"
 
 echo.
 echo Local URLs:
-echo   Coordinator Console : http://localhost:5173/coordinator
-echo   Citizen Offline PWA : http://localhost:5173/citizen
-echo   Backend Health      : http://localhost:8000/health
+echo   Start Here (Overview): http://localhost:5173/
+echo   Coordinator Console  : http://localhost:5173/coordinator
+echo   Citizen Offline PWA  : http://localhost:5173/citizen
+echo   Backend Health       : http://localhost:8000/health
 echo.
 echo LAN URLs (for other computers / phones on the same Wi-Fi):
-echo   Coordinator Console : http://%LAN_IP%:5173/coordinator
-echo   Citizen Offline PWA : http://%LAN_IP%:5173/citizen
+echo   Start Here (Overview): http://%LAN_IP%:5173/
+echo   Coordinator Console  : http://%LAN_IP%:5173/coordinator
+echo   Citizen Offline PWA  : http://%LAN_IP%:5173/citizen
 echo.
 echo Note: Allow port 5173 in Windows Defender Firewall if LAN devices cannot connect.
 echo.
