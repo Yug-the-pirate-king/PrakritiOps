@@ -8,6 +8,8 @@ import {
   syncOfflineReports,
 } from './api/client';
 import { getPendingReportCount } from './db/offlineDb';
+import { db as citizenDb } from './citizen/lib/db';
+import { syncReportQueue } from './citizen/lib/hooks';
 import CitizenApp from './citizen/CitizenApp';
 import CoordinatorApp from './coordinator/CoordinatorApp';
 
@@ -17,8 +19,11 @@ export default function App() {
   const [queuedCount, setQueuedCount] = useState(0);
 
   const refreshQueueCount = async () => {
-    const count = await getPendingReportCount();
-    setQueuedCount(count);
+    const [legacyCount, citizenCount] = await Promise.all([
+      getPendingReportCount(),
+      citizenDb.reportQueue.where('status').equals('QUEUED').count().catch(() => 0),
+    ]);
+    setQueuedCount(legacyCount + citizenCount);
   };
 
   useEffect(() => {
@@ -29,7 +34,7 @@ export default function App() {
       setIsOnline(available);
       setSimOffline(getSimulatedOffline());
       if (available) {
-        await syncOfflineReports();
+        await Promise.all([syncOfflineReports(), syncReportQueue()]);
       }
       await refreshQueueCount();
     };
@@ -37,11 +42,13 @@ export default function App() {
     window.addEventListener('online', handleStatusChange);
     window.addEventListener('offline', handleStatusChange);
     window.addEventListener('prakriti:network-change', handleStatusChange);
+    window.addEventListener('prakriti:queue-change', refreshQueueCount);
 
     return () => {
       window.removeEventListener('online', handleStatusChange);
       window.removeEventListener('offline', handleStatusChange);
       window.removeEventListener('prakriti:network-change', handleStatusChange);
+      window.removeEventListener('prakriti:queue-change', refreshQueueCount);
     };
   }, []);
 
