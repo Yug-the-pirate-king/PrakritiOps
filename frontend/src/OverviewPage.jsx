@@ -79,10 +79,10 @@ export default function OverviewPage() {
   const { coords: userCoords, status: locationStatus, refreshLocation } = useCurrentLocation();
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] bg-[#F1F5F9] text-slate-900">
+    <div className="min-h-[calc(100vh-3.5rem)] bg-[#e9eef2] text-slate-900">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
         {/* Hero Card */}
-        <section className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-6 sm:p-8 lg:p-10">
+        <section className="rounded-3xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg shadow-slate-900/5 p-6 sm:p-8 lg:p-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-5">
               <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 text-xs font-semibold text-emerald-700">
@@ -110,9 +110,9 @@ export default function OverviewPage() {
 
                 <Link
                   to="/coordinator"
-                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-slate-900 hover:bg-slate-800 px-5 py-3 text-sm font-bold text-white shadow-sm transition"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-blue-600 hover:bg-blue-700 px-5 py-3 text-sm font-bold text-white shadow-sm shadow-blue-600/25 transition"
                 >
-                  <ShieldAlert className="w-4 h-4 text-amber-400" aria-hidden="true" />
+                  <ShieldAlert className="w-4 h-4 text-blue-100" aria-hidden="true" />
                   Open Coordinator Command
                 </Link>
 

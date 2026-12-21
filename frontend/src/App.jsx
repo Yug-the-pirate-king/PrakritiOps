@@ -102,8 +102,8 @@ export default function App() {
                 className={({ isActive }) =>
                   `inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition sm:flex-none sm:gap-2 sm:px-3.5 ${
                     isActive
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-700 hover:bg-white/70 hover:text-slate-900'
+                      ? 'bg-blue-600 text-white shadow-xs shadow-blue-600/25'
+                      : 'text-slate-700 hover:bg-white/80 hover:text-slate-900'
                   }`
                 }
               >
@@ -128,8 +128,8 @@ export default function App() {
                 className={({ isActive }) =>
                   `inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition sm:flex-none sm:gap-2 sm:px-3.5 ${
                     isActive
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-slate-700 hover:bg-white/70 hover:text-slate-900'
+                      ? 'bg-blue-600 text-white shadow-xs shadow-blue-600/25'
+                      : 'text-slate-700 hover:bg-white/80 hover:text-slate-900'
                   }`
                 }
               >

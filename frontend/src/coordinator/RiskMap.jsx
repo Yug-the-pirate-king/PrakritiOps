@@ -186,7 +186,7 @@ export default function RiskMap({
               onClick={() => onRegionChange(key)}
               className={`min-h-11 rounded-full px-4 py-2 text-xs font-bold transition ${
                 activeRegion === key
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-blue-600 text-white shadow-xs shadow-blue-600/25'
                   : 'border border-slate-200 bg-slate-50 text-slate-800 hover:border-slate-300 hover:bg-slate-100'
               }`}
             >
