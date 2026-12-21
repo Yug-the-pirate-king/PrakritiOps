@@ -1,0 +1,122 @@
+{
+  "model_version": "prakritiops-ml-1.0",
+  "trained_at": "2026-12-21T04:51:29.995123+00:00",
+  "dataset": {
+    "total_samples": 4000,
+    "train_samples": 3000,
+    "test_samples": 1000,
+    "features": [
+      "temperature_c",
+      "humidity_pct",
+      "heat_index_c",
+      "rainfall_rate_mm_hr",
+      "precipitation_24h_mm",
+      "cloud_cover_pct",
+      "surface_pressure_hpa",
+      "wind_speed_kmh",
+      "aqi",
+      "pm2_5",
+      "pm10",
+      "soil_moisture",
+      "evapotranspiration_mm",
+      "rainfall_deficit_pct"
+    ],
+    "tier_distribution": {
+      "Low": 761,
+      "Moderate": 689,
+      "High": 893,
+      "Critical": 1657
+    }
+  },
+  "model_a_severity_classifier": {
+    "algorithm": "RandomForestClassifier (220 trees, balanced)",
+    "accuracy": 0.945,
+    "macro_f1": 0.9326,
+    "weighted_f1": 0.9445,
+    "confusion_matrix_labels": [
+      "Low",
+      "Moderate",
+      "High",
+      "Critical"
+    ],
+    "confusion_matrix": [
+      [
+        185,
+        5,
+        0,
+        0
+      ],
+      [
+        18,
+        143,
+        11,
+        0
+      ],
+      [
+        0,
+        6,
+        212,
+        6
+      ],
+      [
+        0,
+        0,
+        9,
+        405
+      ]
+    ],
+    "per_class_f1": {
+      "Low": 0.9415,
+      "Moderate": 0.8773,
+      "High": 0.9298,
+      "Critical": 0.9818
+    },
+    "feature_importances": {
+      "heat_index_c": 0.1444,
+      "rainfall_rate_mm_hr": 0.091,
+      "pm2_5": 0.0859,
+      "aqi": 0.0853,
+      "precipitation_24h_mm": 0.0848,
+      "temperature_c": 0.0826,
+      "pm10": 0.0815,
+      "rainfall_deficit_pct": 0.0716,
+      "soil_moisture": 0.0681,
+      "humidity_pct": 0.055,
+      "evapotranspiration_mm": 0.0483,
+      "surface_pressure_hpa": 0.0478,
+      "wind_speed_kmh": 0.0298,
+      "cloud_cover_pct": 0.024
+    }
+  },
+  "model_a_risk_regressor": {
+    "algorithm": "GradientBoostingRegressor (220 trees, depth 4)",
+    "r2": 0.9939,
+    "mae_points": 1.517,
+    "rmse_points": 2.207
+  },
+  "model_b_isolation_forest_raw": {
+    "algorithm": "StandardScaler + IsolationForest (240 trees, contamination=0.02)",
+    "clean_eval_samples": 500,
+    "injected_fault_samples": 300,
+    "fault_breakdown": {
+      "pressure_humidity_glitch": 56,
+      "soil_rain_mismatch": 60,
+      "phantom_rain_spike": 67,
+      "phantom_heat_spike": 56,
+      "aqi_pm_mismatch": 61
+    },
+    "precision": 0.8977,
+    "recall": 0.2633,
+    "f1": 0.4072,
+    "false_positive_rate_on_real_weather": 0.018
+  },
+  "model_b_hybrid_false_alarm_detector": {
+    "algorithm": "IsolationForest + Physics Cross-Sensor Consistency Rules (+ Spatial Neighbor Check at runtime)",
+    "clean_eval_samples": 500,
+    "injected_fault_samples": 300,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_positive_rate_on_real_weather": 0.0
+  }
+}

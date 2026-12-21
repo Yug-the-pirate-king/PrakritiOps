@@ -28,7 +28,10 @@ function MapViewportSync({ region }) {
   return null;
 }
 
-function resolveWardCoords(ward, region) {
+function resolveWardCoords(ward, region, rawMetrics) {
+  if (rawMetrics?.latitude && rawMetrics?.longitude) {
+    return { lat: Number(rawMetrics.latitude), lng: Number(rawMetrics.longitude) };
+  }
   if (WARD_COORDINATES[ward]) return WARD_COORDINATES[ward];
   const lower = (ward || '').toLowerCase();
   if (lower.includes('jalgaon') || region === 'north_maharashtra') {
@@ -105,7 +108,7 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
 
           {/* Ward Alert Pins */}
           {allAlerts.map((alert) => {
-            const coords = resolveWardCoords(alert.ward, alert.region);
+            const coords = resolveWardCoords(alert.ward, alert.region, alert.raw_metrics);
             const isFalse = alert.is_false_alarm_risk;
             const color = isFalse
               ? '#eab308'
