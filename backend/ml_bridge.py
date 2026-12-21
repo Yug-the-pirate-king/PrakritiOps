@@ -97,3 +97,86 @@ def get_hyperlocal_signal(region: str) -> dict[str, Any]:
 def warm_up_models() -> None:
     service = importlib.import_module("service")
     service.get_engine()
+
+
+def get_model_showcase() -> dict[str, Any]:
+    """Expose saved evaluation metrics and honest artifact/runtime status."""
+    service = importlib.import_module("service")
+    engine = service.get_engine()
+    metrics = engine.get_metrics()
+    classifier = metrics.get("model_a_severity_classifier", {})
+    regressor = metrics.get("model_a_risk_regressor", {})
+    isolation = metrics.get("model_b_isolation_forest_raw", {})
+    hybrid = metrics.get("model_b_hybrid_false_alarm_detector", {})
+    return {
+        "model_version": metrics.get("model_version"),
+        "trained_at": metrics.get("trained_at"),
+        "dataset": metrics.get("dataset", {}),
+        "models": [
+            {
+                "id": "severity",
+                "name": "Multi-hazard severity classifier",
+                "algorithm": classifier.get("algorithm"),
+                "accuracy": classifier.get("accuracy"),
+                "macro_f1": classifier.get("macro_f1"),
+                "weighted_f1": classifier.get("weighted_f1"),
+                "per_class_f1": classifier.get("per_class_f1", {}),
+                "confusion_matrix": classifier.get("confusion_matrix", []),
+                "confusion_matrix_labels": classifier.get("confusion_matrix_labels", []),
+            },
+            {
+                "id": "risk",
+                "name": "0–100 risk score regressor",
+                "algorithm": regressor.get("algorithm"),
+                "r2": regressor.get("r2"),
+                "mae_points": regressor.get("mae_points"),
+                "rmse_points": regressor.get("rmse_points"),
+            },
+            {
+                "id": "anomaly",
+                "name": "False-alarm detection",
+                "algorithm": hybrid.get("algorithm"),
+                "precision": hybrid.get("precision"),
+                "recall": hybrid.get("recall"),
+                "f1": hybrid.get("f1"),
+                "false_positive_rate_on_real_weather": hybrid.get(
+                    "false_positive_rate_on_real_weather"
+                ),
+                "raw_isolation_forest": {
+                    "precision": isolation.get("precision"),
+                    "recall": isolation.get("recall"),
+                    "f1": isolation.get("f1"),
+                    "false_positive_rate_on_real_weather": isolation.get(
+                        "false_positive_rate_on_real_weather"
+                    ),
+                },
+            },
+        ],
+        "feature_importances": [
+            {"name": name, "value": value}
+            for name, value in classifier.get("feature_importances", {}).items()
+        ],
+        "artifacts_loaded": {
+            "severity_classifier": engine.clf is not None,
+            "risk_regressor": engine.reg is not None,
+            "isolation_forest": engine.iso is not None,
+            "anomaly_scaler": engine.scaler is not None,
+            "optional_kaggle_heatwave": engine.kaggle_heatwave.is_available,
+        },
+        "evaluation_note": (
+            "Classifier/regressor scores are on a generated, physics-calibrated held-out set. "
+            "Anomaly scores use held-out clean regimes plus injected sensor-fault examples; "
+            "these are evaluation results, not field-performance guarantees."
+        ),
+        "scenarios": sorted(service.DEMO_SCENARIOS),
+    }
+
+
+def simulate_ml_scenario(scenario: str) -> dict[str, Any]:
+    service = importlib.import_module("service")
+    return service.simulate_scenario(scenario)
+
+
+def predict_ml_input(payload: dict[str, Any]) -> dict[str, Any]:
+    service = importlib.import_module("service")
+    return service.predict_risk(payload)

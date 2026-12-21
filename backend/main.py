@@ -14,7 +14,13 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.graph import build_graph
-from backend.ml_bridge import get_hyperlocal_signal, warm_up_models
+from backend.ml_bridge import (
+    get_hyperlocal_signal,
+    get_model_showcase,
+    predict_ml_input,
+    simulate_ml_scenario,
+    warm_up_models,
+)
 from backend.schemas import (
     AlertStatus,
     AuditEntry,
@@ -26,6 +32,7 @@ from backend.schemas import (
     DraftAlert,
     HazardSignal,
     HumanDecision,
+    ModelDemoRequest,
     NearbyHelpResponse,
     NearbyHelpResponseReceipt,
     NearbyHelpRequest,
@@ -646,6 +653,35 @@ def create_app(
             responded=inserted,
             responder_count=count,
         )
+
+    @app.get("/api/model/showcase")
+    def model_showcase() -> dict[str, Any]:
+        try:
+            return get_model_showcase()
+        except Exception as exc:
+            raise HTTPException(
+                status_code=503, detail=f"Trained model artifacts unavailable: {exc}"
+            ) from exc
+
+    @app.get("/api/model/simulate/{scenario}")
+    def model_scenario_preview(scenario: str) -> dict[str, Any]:
+        try:
+            # Preview only: this inference does not create or broadcast an alert.
+            return simulate_ml_scenario(scenario)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Model preview failed: {exc}") from exc
+
+    @app.post("/api/model/predict")
+    def model_what_if(request: ModelDemoRequest) -> dict[str, Any]:
+        payload = request.model_dump(mode="json")
+        try:
+            # Interactive what-if prediction; it is not inserted into the
+            # approval queue and cannot publish a public advisory.
+            return predict_ml_input(payload)
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Model prediction failed: {exc}") from exc
 
     return app
 

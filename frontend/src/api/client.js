@@ -586,3 +586,25 @@ export async function respondToNearbyHelp(requestId, responderId) {
     };
   }
 }
+
+export async function getModelShowcase() {
+  try {
+    const data = await fetchJson('/api/model/showcase');
+    return { data, source: 'LIVE_API' };
+  } catch (error) {
+    return { data: null, source: 'UNAVAILABLE', error: error?.message || 'API unavailable' };
+  }
+}
+
+export async function runModelScenario(scenario) {
+  const data = await fetchJson(`/api/model/simulate/${encodeURIComponent(scenario)}`, {}, 8000);
+  return data;
+}
+
+export async function runModelWhatIf(input) {
+  return fetchJson(
+    '/api/model/predict',
+    { method: 'POST', body: JSON.stringify(input) },
+    8000,
+  );
+}

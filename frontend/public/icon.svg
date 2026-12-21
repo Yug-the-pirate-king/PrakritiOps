@@ -1,28 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0ea5e9" />
-      <stop offset="100%" stop-color="#10b981" />
+    <linearGradient id="po-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="po-shield" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#0EA5E9" />
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="#0f172a" />
+  <rect width="64" height="64" rx="16" fill="url(#po-bg)" />
   <path
-    d="M256 76L412 146V258C412 355 344 434 256 460C168 434 100 355 100 258V146L256 76Z"
-    fill="url(#g)"
-    opacity="0.2"
-    stroke="url(#g)"
-    stroke-width="24"
+    d="M32 11L49 18.5V31.5C49 42.5 41.6 50.8 32 54C22.4 50.8 15 42.5 15 31.5V18.5L32 11Z"
+    fill="url(#po-shield)"
+    fill-opacity="0.16"
+    stroke="url(#po-shield)"
+    stroke-width="3"
+    stroke-linejoin="round"
   />
   <path
-    d="M256 150C256 150 186 224 186 278C186 317 217 348 256 348C295 348 326 317 326 278C326 224 256 150 256 150Z"
-    fill="#38bdf8"
-  />
-  <path
-    d="M256 218V308M226 272L256 308L286 272"
-    stroke="#0f172a"
-    stroke-width="22"
+    d="M21 33H26.5L29.5 26L34.5 39L37.5 33H43"
+    fill="none"
+    stroke="#F8FAFC"
+    stroke-width="3"
     stroke-linecap="round"
     stroke-linejoin="round"
-    fill="none"
   />
+  <circle cx="48" cy="16" r="5" fill="#FF3B30" stroke="#0F172A" stroke-width="2" />
 </svg>

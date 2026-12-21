@@ -181,6 +181,12 @@ class TriggerCycleRequest(ContractModel):
     region: Region = Region.MUMBAI
 
 
+class ModelDemoRequest(ContractModel):
+    location: str = Field(default="Interactive what-if", min_length=1, max_length=160)
+    region: Region
+    raw_metrics: dict[str, Any] = Field(default_factory=dict)
+
+
 class ChaosSimulationRequest(ContractModel):
     scenario: Literal[
         "mumbai_flash_flood",

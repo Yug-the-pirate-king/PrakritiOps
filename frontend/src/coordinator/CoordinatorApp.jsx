@@ -29,6 +29,7 @@ import {
 } from '../api/client';
 import ApprovalQueue from './ApprovalQueue';
 import AuditLog from './AuditLog';
+import ModelShowcase from './ModelShowcase';
 import RiskMap from './RiskMap';
 
 const SCENARIOS = [
@@ -158,83 +159,84 @@ export default function CoordinatorApp({ isOnline }) {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 pb-16 text-slate-900 sm:px-6 lg:py-8">
-      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 pb-16 text-slate-900 sm:px-6">
+      <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-emerald-700">
-            RESPONSE OPERATIONS <span className="px-1 text-slate-400">/</span> MUMBAI (MAIN) · NORTH MAHARASHTRA
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-              Coordinator command center
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+              Coordinator Command
             </h1>
+            <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+              Mumbai · North Maharashtra
+            </span>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                 apiMode === 'LIVE_API'
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                   : 'border-sky-200 bg-sky-50 text-sky-700'
               }`}
             >
-              {apiMode === 'LIVE_API' ? <Wifi size={13} /> : <WifiOff size={13} />}
-              {apiMode === 'LIVE_API' ? 'Connected to live API' : 'Demo data'}
+              {apiMode === 'LIVE_API' ? <Wifi size={12} /> : <WifiOff size={12} />}
+              {apiMode === 'LIVE_API' ? 'Live API' : 'Demo mode'}
             </span>
           </div>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
-            Review local signals, verify the draft, then decide what reaches the public.
+          <p className="mt-1 text-xs sm:text-sm text-slate-600">
+            Verify ML drafts and human-approve emergency alerts before public broadcast.
           </p>
         </div>
         <button
           type="button"
           onClick={refreshAll}
-          className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:bg-slate-50 sm:self-auto"
+          className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-800 shadow-xs transition hover:border-slate-300 hover:bg-slate-50 sm:self-auto"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          Refresh data
+          Refresh
         </button>
       </section>
 
-      <section className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-4 flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-700">
-            <Zap size={19} />
+      <section className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700">
+              <Zap size={16} />
+            </span>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Quick Scenario Controls</h2>
+              <p className="text-[11px] text-slate-600">
+                Simulate an event — AI drafts and pauses in the Approval Queue below.
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-700">DEMO CONTROLS</p>
-            <h2 className="mt-1 text-base font-bold text-slate-900">Run a response scenario</h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              New here? Click any quick button below — AI drafts the alert and pauses in the Approval Queue below until you Approve or Reject.
-            </p>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => runScenario('mumbai_false_alarm')}
+              className="min-h-10 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50"
+            >
+              False Alarm
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => runScenario('mumbai_flash_flood')}
+              className="min-h-10 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-800 transition hover:bg-rose-100 disabled:opacity-50"
+            >
+              Mumbai Flood
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => runScenario('maharashtra_water_crisis')}
+              className="min-h-10 rounded-full border border-sky-200 bg-sky-50 px-3.5 py-1.5 text-xs font-bold text-sky-900 transition hover:bg-sky-100 disabled:opacity-50"
+            >
+              Drought Crisis
+            </button>
           </div>
         </div>
 
-        <div className="mb-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => runScenario('mumbai_false_alarm')}
-            className="min-h-11 rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50"
-          >
-            1. Test False Alarm (Andheri Sensor)
-          </button>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => runScenario('mumbai_flash_flood')}
-            className="min-h-11 rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-800 transition hover:bg-rose-100 disabled:opacity-50"
-          >
-            2. Simulate Mumbai Flood (Dadar / Hindmata)
-          </button>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => runScenario('maharashtra_water_crisis')}
-            className="min-h-11 rounded-full border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-bold text-sky-900 transition hover:bg-sky-100 disabled:opacity-50"
-          >
-            3. Simulate Maharashtra Water Crisis (Jalgaon)
-          </button>
-        </div>
-
-        <div className="grid gap-2.5 sm:grid-cols-[minmax(240px,1fr)_auto_auto]">
+        <div className="grid gap-2.5 sm:grid-cols-[minmax(220px,1fr)_auto_auto]">
           <select
             aria-label="Demo scenario"
             value={selectedScenario}
@@ -317,6 +319,8 @@ export default function CoordinatorApp({ isOnline }) {
           </article>
         ))}
       </section>
+
+      <ModelShowcase />
 
       {/* HITL Approval Queue */}
       <ApprovalQueue

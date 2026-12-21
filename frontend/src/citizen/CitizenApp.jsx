@@ -4,7 +4,6 @@ import {
   AudioLines,
   Bell,
   Check,
-  ChevronRight,
   Flashlight,
   LifeBuoy,
   LocateFixed,
@@ -12,10 +11,9 @@ import {
   Menu,
   MessageSquareWarning,
   Radio,
-  Shield,
   SlidersHorizontal,
   Sun,
-  Users,
+  User,
   X,
 } from 'lucide-react';
 import CitizenMap, { REGION_CENTERS } from './components/CitizenMap.jsx';
@@ -178,7 +176,7 @@ export default function CitizenApp() {
   return (
     <div
       lang={lang}
-      className="relative w-full flex-1 h-[calc(100dvh-108px)] sm:h-[calc(100dvh-64px)] min-h-[540px] overflow-hidden bg-[#e9eef2]"
+      className="relative w-full flex-1 h-[calc(100dvh-90px)] sm:h-[calc(100dvh-57px)] min-h-[540px] overflow-hidden bg-[#e9eef2]"
     >
       {/* Full-Bleed Light Map Stage */}
       <div className="absolute inset-0 z-0">
@@ -198,136 +196,104 @@ export default function CitizenApp() {
         {speakingDaily ? 'Reading ward safety guidance aloud.' : ''}
       </div>
 
-      {/* Top Floating White Cards */}
+      {/* Single Clean Floating Top Card (Leaves Map Unobstructed) */}
       <div className="pointer-events-none absolute inset-x-0 top-2.5 z-[450] mx-auto max-w-6xl px-3 sm:top-3 sm:px-5">
-        <div className="flex items-start justify-between gap-2">
-          {/* Profile / Ward Pill */}
-          <button
-            type="button"
-            aria-expanded={activeSheet === 'settings'}
-            onClick={() => toggleSheet('settings')}
-            className="pointer-events-auto flex min-h-11 items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 px-3 py-1.5 text-left shadow-lg shadow-slate-900/10 backdrop-blur-md transition hover:bg-white"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-sm">
-              <Shield size={17} aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
-                <span>Hi, {role === 'commuter' ? s.commuter : s.resident}</span>
-              </div>
-              <div className="text-[11px] font-semibold text-slate-600">
-                {region === 'MAHARASHTRA' ? s.maharashtra : s.mumbai} · {lang.toUpperCase()}
-              </div>
-            </div>
-          </button>
-
-          {/* Right Top Round Action Buttons (Bell + Menu) */}
-          <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto rounded-2xl border border-slate-200/90 bg-white/95 p-2.5 shadow-lg shadow-slate-900/10 backdrop-blur-md sm:max-w-md sm:p-3">
+          {/* Row 1: Resident Profile Pill + Bell & Menu */}
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              aria-label={`Active Alerts (${regionAlerts.length})`}
-              aria-expanded={activeSheet === 'alerts'}
-              onClick={() => toggleSheet('alerts')}
-              className="relative flex h-11 w-11 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-slate-800 shadow-lg shadow-slate-900/10 backdrop-blur-md transition hover:bg-white"
-            >
-              <Bell size={19} aria-hidden="true" />
-              {regionAlerts.length > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D92D20] px-1 text-[10px] font-black text-white">
-                  {regionAlerts.length}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              aria-label="Area & Language Menu"
               aria-expanded={activeSheet === 'settings'}
               onClick={() => toggleSheet('settings')}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-slate-800 shadow-lg shadow-slate-900/10 backdrop-blur-md transition hover:bg-white"
+              className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl pr-2 text-left transition hover:bg-slate-50"
             >
-              <Menu size={19} aria-hidden="true" />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-xs">
+                <User size={17} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-extrabold text-slate-900">
+                  Hi, {role === 'commuter' ? s.commuter : s.resident}
+                </div>
+                <div className="truncate text-[11px] font-semibold text-slate-600">
+                  {region === 'MAHARASHTRA' ? s.maharashtra : 'Mumbai'} · {lang.toUpperCase()}
+                </div>
+              </div>
             </button>
-          </div>
-        </div>
 
-        {/* Floating Address & Live Tracking Card */}
-        <div className="pointer-events-auto mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-3.5 py-2 shadow-lg shadow-slate-900/10 backdrop-blur-md sm:mt-2.5 sm:max-w-xl sm:px-4 sm:py-2.5">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 truncate text-xs font-extrabold text-slate-900">
-              <span>{userCoords ? `Your Current Location · ${region === 'MUMBAI' ? 'Mumbai' : dailyStatus?.ward || region}` : dailyStatus?.ward || centerCfg.label}</span>
-            </div>
-            <div className="tabular-nums text-[11px] font-medium text-slate-600">
-              {userCoords ? 'Current location active' : 'Mumbai'} · {dailyStatus?.temp_c ?? 31.8}°C · AQI {Math.round(dailyStatus?.aqi ?? 114)}
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                aria-label={`Alerts (${regionAlerts.length + nearbyHelpRequests.length})`}
+                aria-expanded={activeSheet === 'alerts'}
+                onClick={() => toggleSheet('alerts')}
+                className="relative flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-800 transition hover:bg-slate-100"
+              >
+                <Bell size={18} aria-hidden="true" />
+                {(regionAlerts.length > 0 || nearbyHelpRequests.length > 0) && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D92D20] px-1 text-[10px] font-black text-white">
+                    {regionAlerts.length + nearbyHelpRequests.length}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                aria-label="Area & Language Settings"
+                aria-expanded={activeSheet === 'settings'}
+                onClick={() => toggleSheet('settings')}
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-800 transition hover:bg-slate-100"
+              >
+                <Menu size={18} aria-hidden="true" />
+              </button>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
+
+          {/* Row 2: Compact Telemetry + Live GPS + Optional SOS Badge Strip */}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
             <button
               type="button"
-              onClick={refreshLocation}
-              className="inline-flex min-h-9 items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-800 ring-1 ring-blue-200 transition hover:bg-blue-100"
+              onClick={() => toggleSheet('alerts')}
+              className="flex min-w-0 items-center gap-1.5 text-left text-[11px] font-bold text-slate-700 hover:text-slate-950"
             >
-              <LocateFixed size={12} aria-hidden="true" />
-              {locationStatus === 'granted'
-                ? 'GPS Live'
-                : locationStatus === 'locating'
-                ? 'Locating…'
-                : 'Use Location'}
+              <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800">
+                Risk {dailyStatus?.risk_score ?? '--'}
+              </span>
+              <span className="tabular-nums truncate">
+                {dailyStatus?.temp_c ?? 31.8}°C · AQI {Math.round(dailyStatus?.aqi ?? 114)}
+              </span>
             </button>
-            <span
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                liveTracking
-                  ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
-                  : 'bg-amber-50 text-amber-900 ring-1 ring-amber-200'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`h-2 w-2 rounded-full ${
-                  liveTracking ? 'bg-emerald-600 animate-pulse' : 'bg-amber-600'
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              {nearbyHelpRequests.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveSheet('sos')}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-800 ring-1 ring-rose-200 transition hover:bg-rose-200"
+                >
+                  <Radio size={11} aria-hidden="true" />
+                  {nearbyHelpRequests.length} SOS Nearby
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={refreshLocation}
+                className={`inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 transition ${
+                  liveTracking
+                    ? 'bg-emerald-50 text-emerald-800 ring-emerald-200 hover:bg-emerald-100'
+                    : 'bg-amber-50 text-amber-900 ring-amber-200 hover:bg-amber-100'
                 }`}
-              />
-              {liveTracking ? 'Live' : 'Cached'}
-            </span>
+              >
+                <LocateFixed size={11} aria-hidden="true" />
+                {locationStatus === 'granted'
+                  ? liveTracking
+                    ? 'GPS Live'
+                    : 'GPS Cached'
+                  : locationStatus === 'locating'
+                  ? 'Locating…'
+                  : 'Locate'}
+              </button>
+            </div>
           </div>
         </div>
-
-        {nearbyHelpRequests.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setActiveSheet('sos')}
-            className="pointer-events-auto mt-2 flex w-full max-w-xl items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/95 px-3.5 py-2.5 text-left shadow-lg shadow-slate-900/10 backdrop-blur-md"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white">
-              <Radio size={17} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-extrabold uppercase tracking-wide text-rose-700">
-                {s.radioActiveCount(nearbyHelpRequests.length)} · {nearbyHelpRequests[0].ward}
-              </span>
-              <span className="mt-0.5 block truncate text-xs font-semibold text-slate-800">
-                {nearbyHelpRequests[0].message}
-              </span>
-              <span className="mt-0.5 block text-[10px] font-bold text-rose-700">
-                {s.radioResponseCount(nearbyHelpRequests[0].responder_count || 0)}
-              </span>
-            </span>
-            <ChevronRight size={16} className="shrink-0 text-rose-700" />
-          </button>
-        )}
-
-        {/* Mobile quick ward status chip when drawer is closed (preserves full Mumbai map on mobile!) */}
-        {!activeSheet && dailyStatus && (
-          <button
-            type="button"
-            onClick={() => setActiveSheet('alerts')}
-            className="pointer-events-auto mt-2 inline-flex min-h-10 max-w-full items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3.5 py-1.5 text-left text-xs font-bold text-slate-900 shadow-md backdrop-blur-md transition hover:bg-white md:hidden"
-          >
-            <span className="inline-flex h-5 items-center rounded-full bg-emerald-100 px-2 text-[10px] font-black text-emerald-800">
-              Risk {dailyStatus.risk_score ?? '--'}
-            </span>
-            <span className="truncate text-slate-700">Today&apos;s Ward Advice</span>
-            <ChevronRight size={14} className="shrink-0 text-slate-500" aria-hidden="true" />
-          </button>
-        )}
       </div>
 
       {/* Mobile Tap-to-Close Backdrop */}
@@ -345,7 +311,7 @@ export default function CitizenApp() {
           role="dialog"
           aria-labelledby="citizen-sheet-title"
           aria-modal="false"
-          className="pointer-events-auto fixed inset-x-2 bottom-2 top-16 z-[500] flex flex-col overflow-hidden rounded-3xl border border-slate-200/95 bg-white/98 shadow-2xl shadow-slate-900/20 backdrop-blur-xl md:absolute md:inset-x-auto md:bottom-6 md:left-5 md:top-36 md:z-[460] md:w-[430px]"
+          className="pointer-events-auto fixed inset-x-2 bottom-2 top-16 z-[500] flex flex-col overflow-hidden rounded-3xl border border-slate-200/95 bg-white/98 shadow-2xl shadow-slate-900/20 backdrop-blur-xl md:absolute md:inset-x-auto md:bottom-6 md:left-5 md:top-32 md:z-[460] md:w-[430px]"
         >
           {/* Mobile Bottom-Sheet Drag Affordance */}
           <div className="flex justify-center pt-2 md:hidden" aria-hidden="true">
@@ -556,8 +522,8 @@ export default function CitizenApp() {
           {checkInSaved ? 'Checked In Safe!' : 'Check In (I’m Safe)'}
         </button>
 
-        {/* Row 1: 5 Floating White Action Circles */}
-        <div role="toolbar" aria-label="Quick citizen actions" className="pointer-events-auto flex items-center justify-center gap-2.5">
+        {/* Row 1: 4 Clean Distinct Action Circles (No Duplicates) */}
+        <div role="toolbar" aria-label="Quick citizen actions" className="pointer-events-auto flex items-center justify-center gap-3">
           <button
             type="button"
             aria-label="Alerts & Daily Safety"
@@ -588,7 +554,7 @@ export default function CitizenApp() {
                 : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
             }`}
           >
-            <Users size={19} aria-hidden="true" />
+            <MapPin size={19} aria-hidden="true" />
             {regionShelters.length > 0 && (
               <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-700 px-1 text-[10px] font-black text-white">
                 {regionShelters.length}
@@ -613,16 +579,6 @@ export default function CitizenApp() {
                 {queue.pending}
               </span>
             )}
-          </button>
-
-          <button
-            type="button"
-            aria-label="Map Shelters Pin"
-            aria-expanded={activeSheet === 'shelters'}
-            onClick={() => toggleSheet('shelters')}
-            className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-lg transition hover:bg-slate-50 active:scale-95"
-          >
-            <MapPin size={19} aria-hidden="true" />
           </button>
 
           <button
@@ -656,10 +612,15 @@ export default function CitizenApp() {
             type="button"
             aria-expanded={activeSheet === 'sos'}
             onClick={() => toggleSheet('sos')}
-            className="flex h-14 min-w-[124px] items-center justify-center gap-2 rounded-full bg-[#D92D20] px-7 text-base font-black tracking-wider text-white shadow-xl shadow-red-600/35 transition hover:bg-red-700 active:scale-95"
+            className="relative flex h-14 min-w-[124px] items-center justify-center gap-2 rounded-full bg-[#D92D20] px-7 text-base font-black tracking-wider text-white shadow-xl shadow-red-600/35 transition hover:bg-red-700 active:scale-95"
           >
             <LifeBuoy size={18} aria-hidden="true" />
             SOS
+            {nearbyHelpRequests.length > 0 && (
+              <span className="ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[10px] font-black text-[#D92D20]">
+                {nearbyHelpRequests.length}
+              </span>
+            )}
           </button>
 
           <button

@@ -227,12 +227,12 @@ export default function CitizenMap({
         ))}
       </MapContainer>
 
-      {/* Floating Right Map Controls (44px+ accessible touch targets) */}
+      {/* Floating Right Map Controls (vertically centered on edge so never obscured by top bar) */}
       <div
         role="group"
         aria-label="Map controls"
         className={`pointer-events-auto absolute z-[400] flex flex-col gap-2 ${
-          compactControls ? 'right-3 top-3' : 'right-3 top-36 sm:right-5 sm:top-44'
+          compactControls ? 'right-3 top-3' : 'right-3 top-1/2 -translate-y-1/2 sm:right-5'
         }`}
       >
         <button
