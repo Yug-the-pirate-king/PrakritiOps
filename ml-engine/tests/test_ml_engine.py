@@ -203,3 +203,30 @@ def test_fastapi_endpoints():
 def test_unknown_region_raises():
     with pytest.raises(ValueError):
         data_fetcher.fetch_region_data(region="atlantis")
+
+
+def test_kaggle_heatwave_model_integrated():
+    from kaggle_models import KaggleHeatwaveAdapter
+
+    adapter = KaggleHeatwaveAdapter()
+    assert adapter.is_available is True
+
+    hot = service.simulate_scenario("delhi_heatwave")
+    assert "kaggle_heatwave_prob" in hot["raw_metrics"]
+    assert hot["raw_metrics"]["kaggle_heatwave_prob"] >= 0.7
+
+    normal = service.simulate_scenario("normal_day")
+    assert "kaggle_heatwave_prob" in normal["raw_metrics"]
+    assert normal["raw_metrics"]["kaggle_heatwave_prob"] <= 0.1
+
+    # Edge cases: None, NaN, extreme temps, invalid date must never crash
+    for weird in (
+        {},
+        {"temperature_c": None, "humidity_pct": None, "shortwave_radiation_wm2": None},
+        {"temperature_c": 45.0, "shortwave_radiation_wm2": float("nan")},
+        {"temperature_c": -243.04, "humidity_pct": 50.0},
+        {"observed_at": "not-a-date"},
+    ):
+        val = adapter.predict_heatwave_prob(weird)
+        assert val is not None and 0.0 <= val <= 1.0
+

@@ -26,6 +26,7 @@ import pandas as pd
 try:
     from .config import FALLBACK_BASELINES, FEATURE_NAMES, SEVERITY_TIERS
     from .data_fetcher import compute_heat_index_c, compute_india_naqi
+    from .kaggle_models import KaggleHeatwaveAdapter
     from .schemas import HazardBreakdown, HazardSignal
     from .train_models import (
         ARTIFACTS_DIR,
@@ -39,6 +40,7 @@ try:
 except ImportError:
     from config import FALLBACK_BASELINES, FEATURE_NAMES, SEVERITY_TIERS  # type: ignore[no-redef]
     from data_fetcher import compute_heat_index_c, compute_india_naqi  # type: ignore[no-redef]
+    from kaggle_models import KaggleHeatwaveAdapter  # type: ignore[no-redef]
     from schemas import HazardBreakdown, HazardSignal  # type: ignore[no-redef]
     from train_models import (  # type: ignore[no-redef]
         ARTIFACTS_DIR,
@@ -185,6 +187,7 @@ class RiskEngine:
     def __init__(self, artifacts_dir: Path = ARTIFACTS_DIR, auto_train: bool = True) -> None:
         self.artifacts_dir = artifacts_dir
         self._load_or_train(auto_train=auto_train)
+        self.kaggle_heatwave = KaggleHeatwaveAdapter()
 
     def _load_or_train(self, auto_train: bool = True) -> None:
         required = [
@@ -259,6 +262,25 @@ class RiskEngine:
 
         # Model A2: Normalized 0-100 risk score blended smoothly with physics sub-scores
         subscores = compute_hazard_subscores(metrics)
+
+        # Optional Kaggle XGBoost heatwave model confirmation blend
+        kw_input = dict(merged_raw)
+        kw_input.setdefault("observed_at", merged_raw.get("observed_at"))
+        kw_prob = self.kaggle_heatwave.predict_heatwave_prob(
+            kw_input,
+            latitude=location_data.get("latitude"),
+            longitude=location_data.get("longitude"),
+        )
+        if kw_prob is not None:
+            kw_pct = kw_prob * 100.0
+            merged_raw["kaggle_heatwave_prob"] = round(kw_prob, 4)
+            merged_raw["kaggle_heatwave_model"] = "heatwave.ubj"
+            if kw_prob >= 0.5:
+                subscores["heat"] = round(max(subscores["heat"], 0.65 * subscores["heat"] + 0.35 * kw_pct), 1)
+            else:
+                # Keep gentle blend below the 43.16°C Rajasthan threshold so 40-42°C Delhi heatwaves stay High
+                subscores["heat"] = round(0.88 * subscores["heat"] + 0.12 * kw_pct, 1)
+
         physics_score = composite_risk_score(subscores)
         ml_score = float(np.clip(self.reg.predict(X_df)[0], 0.0, 100.0))
         risk_score = round(float(np.clip(0.65 * ml_score + 0.35 * physics_score, 0.0, 100.0)), 1)

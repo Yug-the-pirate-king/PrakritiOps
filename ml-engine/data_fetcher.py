@@ -322,12 +322,14 @@ def fetch_ward_data(
             "past_days": 14,
             "forecast_days": 1,
             "current": (
-                "temperature_2m,relative_humidity_2m,apparent_temperature,"
-                "precipitation,rain,cloud_cover,surface_pressure,wind_speed_10m"
+                "temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,"
+                "precipitation,rain,cloud_cover,surface_pressure,wind_speed_10m,"
+                "wind_direction_10m,shortwave_radiation"
             ),
             "hourly": (
                 "precipitation,rain,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,"
-                "soil_moisture_3_to_9cm,soil_moisture_9_to_27cm,et0_fao_evapotranspiration"
+                "soil_moisture_3_to_9cm,soil_moisture_9_to_27cm,soil_temperature_0cm,"
+                "et0_fao_evapotranspiration"
             ),
             "daily": "precipitation_sum,et0_fao_evapotranspiration,temperature_2m_max,temperature_2m_min",
         }
@@ -354,6 +356,14 @@ def fetch_ward_data(
         cloud_cover_pct = float(current.get("cloud_cover", 20.0))
         pressure_hpa = float(current.get("surface_pressure", 1010.0))
         wind_speed_kmh = float(current.get("wind_speed_10m", 10.0))
+        dew_point_c = current.get("dew_point_2m")
+        wind_dir_deg = current.get("wind_direction_10m")
+        srad_wm2 = current.get("shortwave_radiation")
+        soil_temp_c = _last_valid(hourly.get("soil_temperature_0cm"), default=temp_c + 1.5)
+        daily_tmax = daily.get("temperature_2m_max") or []
+        daily_tmin = daily.get("temperature_2m_min") or []
+        temp_max_c = _last_valid(daily_tmax, default=temp_c + 2.5)
+        temp_min_c = _last_valid(daily_tmin, default=temp_c - 8.5)
 
         # 24-hour cumulative precipitation from hourly series (or latest daily sum)
         hourly_precip = [float(x) for x in (hourly.get("precipitation") or []) if x is not None]
@@ -422,6 +432,12 @@ def fetch_ward_data(
             "cloud_cover_pct": round(cloud_cover_pct, 1),
             "surface_pressure_hpa": round(pressure_hpa, 1),
             "wind_speed_kmh": round(wind_speed_kmh, 1),
+            "wind_direction_deg": round(float(wind_dir_deg), 1) if wind_dir_deg is not None else None,
+            "dew_point_c": round(float(dew_point_c), 1) if dew_point_c is not None else None,
+            "shortwave_radiation_wm2": round(float(srad_wm2), 1) if srad_wm2 is not None else None,
+            "soil_temperature_c": round(float(soil_temp_c), 1),
+            "temperature_max_c": round(float(temp_max_c), 1),
+            "temperature_min_c": round(float(temp_min_c), 1),
             "aqi": india_naqi,
             "us_aqi": round(us_aqi, 1) if us_aqi is not None else None,
             "pm2_5": round(pm2_5, 1),

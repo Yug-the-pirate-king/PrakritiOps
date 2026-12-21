@@ -1,3 +1,6 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+# Keep full Kaggle zip folder local; only heatwave.ubj + heatwave_meta.joblib are tracked
+artifacts/kaggle/safesos_models/
+
