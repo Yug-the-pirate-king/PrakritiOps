@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import { useEffect, useRef, useState } from 'react';
+import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Compass, Minus, Plus } from 'lucide-react';
 
 export const REGION_CENTERS = {
-  MUMBAI: { lat: 19.0178, lng: 72.8478, zoom: 13, label: 'Dadar / Hindmata, Mumbai' },
+  MUMBAI: { lat: 19.0760, lng: 72.8777, zoom: 12, label: 'Mumbai, Maharashtra' },
   DELHI: { lat: 28.6315, lng: 77.2167, zoom: 12, label: 'Connaught Place, Delhi NCR' },
   MAHARASHTRA: { lat: 21.0077, lng: 75.5626, zoom: 11, label: 'Jalgaon, North Maharashtra' },
 };
@@ -38,34 +38,80 @@ function pinIcon(bg, text) {
   });
 }
 
-function MapController({ region, recenterTick, onMapReady }) {
+function MapController({ region, userCoords, followUser, recenterTick, onMapReady }) {
   const map = useMap();
+  const prevStateRef = useRef({ region, recenterTick, didAutoSnapGps: false });
 
   useEffect(() => {
     onMapReady(map);
   }, [map, onMapReady]);
 
   useEffect(() => {
-    const cfg = REGION_CENTERS[region] || REGION_CENTERS.MUMBAI;
-    map.flyTo([cfg.lat, cfg.lng], cfg.zoom, { duration: 0.7 });
-  }, [region, recenterTick, map]);
+    const prev = prevStateRef.current;
+    const regionChanged = prev.region !== region;
+    const manualRecenter = prev.recenterTick !== recenterTick;
+    const firstGpsFix = Boolean(userCoords) && !prev.didAutoSnapGps && followUser;
+
+    prevStateRef.current = {
+      region,
+      recenterTick,
+      didAutoSnapGps: prev.didAutoSnapGps || Boolean(userCoords),
+    };
+
+    if ((manualRecenter || firstGpsFix || (regionChanged && followUser)) && userCoords) {
+      map.flyTo([userCoords.lat, userCoords.lng], 14, { duration: 0.7 });
+      return;
+    }
+
+    if (regionChanged || manualRecenter) {
+      const cfg = REGION_CENTERS[region] || REGION_CENTERS.MUMBAI;
+      map.flyTo([cfg.lat, cfg.lng], cfg.zoom, { duration: 0.7 });
+    }
+  }, [region, userCoords, followUser, recenterTick, map]);
 
   return null;
 }
 
-export default function CitizenMap({ region, shelters = [], alerts = [] }) {
+export default function CitizenMap({
+  region = 'MUMBAI',
+  shelters = [],
+  alerts = [],
+  userCoords = null,
+  onLocateMe,
+  compactControls = false,
+}) {
   const [mapInstance, setMapInstance] = useState(null);
   const [recenterTick, setRecenterTick] = useState(0);
+  const [followUser, setFollowUser] = useState(true);
   const centerCfg = REGION_CENTERS[region] || REGION_CENTERS.MUMBAI;
 
-  const visibleShelters = shelters.filter((s) => s.region === region && s.lat != null && s.lng != null);
+  useEffect(() => {
+    setFollowUser(region === 'MUMBAI');
+  }, [region]);
+
+  const initialCenter = userCoords
+    ? [userCoords.lat, userCoords.lng]
+    : [centerCfg.lat, centerCfg.lng];
+  const initialZoom = userCoords ? 14 : centerCfg.zoom;
+
+  const visibleShelters = shelters.filter(
+    (s) => s.region === region && s.lat != null && s.lng != null,
+  );
   const visibleAlerts = alerts.filter((a) => a.region === region);
+
+  const handleRecenter = async () => {
+    setFollowUser(true);
+    if (onLocateMe) {
+      await onLocateMe();
+    }
+    setRecenterTick((n) => n + 1);
+  };
 
   return (
     <div className="relative h-full w-full">
       <MapContainer
-        center={[centerCfg.lat, centerCfg.lng]}
-        zoom={centerCfg.zoom}
+        center={initialCenter}
+        zoom={initialZoom}
         zoomControl={false}
         className="h-full w-full"
       >
@@ -75,21 +121,53 @@ export default function CitizenMap({ region, shelters = [], alerts = [] }) {
         />
         <MapController
           region={region}
+          userCoords={userCoords}
+          followUser={followUser}
           recenterTick={recenterTick}
           onMapReady={setMapInstance}
         />
 
-        {/* User / Active Ward Blue Dot */}
-        <Marker position={[centerCfg.lat, centerCfg.lng]} icon={userLocationIcon()}>
-          <Popup>
-            <div className="text-xs text-slate-900">
-              <div className="font-bold">{centerCfg.label}</div>
-              <div className="text-slate-600">
-                {centerCfg.lat.toFixed(4)}°N, {centerCfg.lng.toFixed(4)}°E
+        {/* User Current GPS Location (with accuracy circle) or Mumbai Fallback Dot */}
+        {userCoords ? (
+          <>
+            <Circle
+              center={[userCoords.lat, userCoords.lng]}
+              radius={Math.min(Math.max(userCoords.accuracy || 100, 50), 1200)}
+              pathOptions={{
+                color: '#2563eb',
+                fillColor: '#3b82f6',
+                fillOpacity: 0.14,
+                weight: 1.5,
+              }}
+            />
+            <Marker position={[userCoords.lat, userCoords.lng]} icon={userLocationIcon()}>
+              <Popup>
+                <div className="text-xs text-slate-900">
+                  <div className="font-bold text-blue-700">Your Current Location</div>
+                  <div className="text-slate-600">
+                    {userCoords.lat.toFixed(5)}°N, {userCoords.lng.toFixed(5)}°E
+                  </div>
+                  {userCoords.accuracy ? (
+                    <div className="text-[11px] text-slate-500">
+                      GPS accuracy: ±{userCoords.accuracy}m
+                    </div>
+                  ) : null}
+                </div>
+              </Popup>
+            </Marker>
+          </>
+        ) : (
+          <Marker position={[centerCfg.lat, centerCfg.lng]} icon={userLocationIcon()}>
+            <Popup>
+              <div className="text-xs text-slate-900">
+                <div className="font-bold">{centerCfg.label}</div>
+                <div className="text-slate-600">
+                  {centerCfg.lat.toFixed(4)}°N, {centerCfg.lng.toFixed(4)}°E
+                </div>
               </div>
-            </div>
-          </Popup>
-        </Marker>
+            </Popup>
+          </Marker>
+        )}
 
         {/* Cached Safe Shelters */}
         {visibleShelters.map((place) => (
@@ -124,8 +202,12 @@ export default function CitizenMap({ region, shelters = [], alerts = [] }) {
         ))}
       </MapContainer>
 
-      {/* Floating Right Map Controls (Matching Dribbble reference) */}
-      <div className="pointer-events-auto absolute right-3 top-44 z-[400] flex flex-col gap-2 sm:right-5 sm:top-44">
+      {/* Floating Right Map Controls (Zoom + Recenter to Current Location) */}
+      <div
+        className={`pointer-events-auto absolute z-[400] flex flex-col gap-2 ${
+          compactControls ? 'right-3 top-3' : 'right-3 top-44 sm:right-5 sm:top-44'
+        }`}
+      >
         <button
           type="button"
           aria-label="Zoom in"
@@ -144,8 +226,9 @@ export default function CitizenMap({ region, shelters = [], alerts = [] }) {
         </button>
         <button
           type="button"
-          aria-label="Recenter map"
-          onClick={() => setRecenterTick((n) => n + 1)}
+          aria-label="Center on my current location"
+          title="Center on my current location"
+          onClick={handleRecenter}
           className="mt-2 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-600 shadow-md transition hover:bg-blue-50 active:scale-95"
         >
           <Compass size={18} />

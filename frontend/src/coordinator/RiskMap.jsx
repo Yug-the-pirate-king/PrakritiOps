@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import React, { useEffect, useRef, useState } from 'react';
+import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { MapPin } from 'lucide-react';
+import { LocateFixed, MapPin } from 'lucide-react';
 import { WARD_COORDINATES } from '../api/mockData';
+import { useCurrentLocation } from '../citizen/lib/hooks';
 
 const REGIONS = {
   mumbai: { label: 'Mumbai (Main)', center: [19.045, 72.855], zoom: 12 },
@@ -20,12 +21,43 @@ function createPinIcon(color, label) {
   });
 }
 
-function MapViewportSync({ region }) {
+function userPinIcon() {
+  return L.divIcon({
+    className: 'prakriti-marker-pin',
+    html: `<div style="position:relative;display:flex;align-items:center;justify-content:center;width:32px;height:32px;">
+      <span style="position:absolute;width:32px;height:32px;border-radius:9999px;background:rgba(37,99,235,0.22);"></span>
+      <span style="width:14px;height:14px;border-radius:9999px;background:#2563eb;border:3px solid #fff;box-shadow:0 2px 8px rgba(37,99,235,0.45);"></span>
+    </div>`,
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
+  });
+}
+
+function MapViewportSync({ region, userCoords, centerOnUserTick }) {
   const map = useMap();
+  const prevRef = useRef({ region, centerOnUserTick, didAutoSnapGps: false });
+
   useEffect(() => {
-    const target = REGIONS[region] || REGIONS.mumbai;
-    map.flyTo(target.center, target.zoom, { duration: 0.7 });
-  }, [region, map]);
+    const prev = prevRef.current;
+    const regionChanged = prev.region !== region;
+    const manualCenter = prev.centerOnUserTick !== centerOnUserTick;
+    const firstGpsFix = Boolean(userCoords) && !prev.didAutoSnapGps && region === 'mumbai';
+
+    prevRef.current = {
+      region,
+      centerOnUserTick,
+      didAutoSnapGps: prev.didAutoSnapGps || Boolean(userCoords),
+    };
+
+    if ((manualCenter || firstGpsFix) && userCoords) {
+      map.flyTo([userCoords.lat, userCoords.lng], manualCenter ? 14 : 13, { duration: 0.7 });
+      return;
+    }
+    if (regionChanged) {
+      const target = REGIONS[region] || REGIONS.mumbai;
+      map.flyTo(target.center, target.zoom, { duration: 0.7 });
+    }
+  }, [region, userCoords, centerOnUserTick, map]);
   return null;
 }
 
@@ -58,6 +90,14 @@ function resolveWardCoords(ward, region, rawMetrics) {
 
 export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals, liveAlerts, citizenReports }) {
   const allAlerts = [...pendingApprovals, ...liveAlerts];
+  const { coords: userCoords, status: locationStatus, refreshLocation } = useCurrentLocation();
+  const [centerOnUserTick, setCenterOnUserTick] = useState(0);
+
+  const handleUseMyLocation = async () => {
+    onRegionChange('mumbai');
+    await refreshLocation();
+    setCenterOnUserTick((n) => n + 1);
+  };
 
   const getReportColor = (type) => {
     if (type === 'SOS') return '#e11d48';
@@ -89,6 +129,14 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleUseMyLocation}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-100"
+          >
+            <LocateFixed className="h-3.5 w-3.5" />
+            {locationStatus === 'granted' ? 'Center on My Location' : 'Use My Location'}
+          </button>
           {Object.entries(REGIONS).map(([key, cfg]) => (
             <button
               key={key}
@@ -109,15 +157,36 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
 
       <div className="h-[340px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#e9eef2] sm:h-[420px]">
         <MapContainer
-          center={REGIONS[activeRegion]?.center || REGIONS.mumbai.center}
-          zoom={REGIONS[activeRegion]?.zoom || 12}
+          center={userCoords && activeRegion === 'mumbai' ? [userCoords.lat, userCoords.lng] : REGIONS[activeRegion]?.center || REGIONS.mumbai.center}
+          zoom={userCoords && activeRegion === 'mumbai' ? 13 : REGIONS[activeRegion]?.zoom || 12}
           className="h-full w-full"
         >
           <TileLayer
             attribution="&copy; OpenStreetMap contributors &copy; CARTO"
             url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
           />
-          <MapViewportSync region={activeRegion} />
+          <MapViewportSync region={activeRegion} userCoords={userCoords} centerOnUserTick={centerOnUserTick} />
+
+          {/* Live User Current Location Pin */}
+          {userCoords && (
+            <>
+              <Circle
+                center={[userCoords.lat, userCoords.lng]}
+                radius={Math.min(Math.max(userCoords.accuracy || 100, 50), 1200)}
+                pathOptions={{ color: '#2563eb', fillColor: '#3b82f6', fillOpacity: 0.12, weight: 1.5 }}
+              />
+              <Marker position={[userCoords.lat, userCoords.lng]} icon={userPinIcon()}>
+                <Popup>
+                  <div className="text-xs text-slate-900">
+                    <div className="font-bold text-blue-700">Your Current Location</div>
+                    <div>
+                      {userCoords.lat.toFixed(5)}°N, {userCoords.lng.toFixed(5)}°E
+                    </div>
+                  </div>
+                </Popup>
+              </Marker>
+            </>
+          )}
 
           {/* Ward Alert Pins */}
           {allAlerts.map((alert) => {
@@ -178,6 +247,9 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
 
       {/* Legend */}
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200 pt-3 text-[11px] font-medium text-slate-600">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-blue-600" /> Your Location
+        </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Paused HITL Alert
         </span>

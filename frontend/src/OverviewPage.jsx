@@ -1,11 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Activity,
   ArrowRight,
-  Bot,
   CheckCircle2,
   Cpu,
+  LocateFixed,
   MapPin,
   Radio,
   ShieldAlert,
@@ -14,6 +13,8 @@ import {
   UserCheck,
   WifiOff,
 } from 'lucide-react';
+import CitizenMap, { REGION_CENTERS } from './citizen/components/CitizenMap';
+import { useAlerts, useCurrentLocation, useOnline } from './citizen/lib/hooks';
 
 const FLOW_STEPS = [
   {
@@ -73,6 +74,11 @@ const DEMO_WALKTHROUGH = [
 ];
 
 export default function OverviewPage() {
+  const online = useOnline();
+  const { alerts, shelters } = useAlerts(online);
+  const { coords: userCoords, status: locationStatus, refreshLocation } = useCurrentLocation();
+  const activeCoords = userCoords || REGION_CENTERS.MUMBAI;
+
   return (
     <div className="min-h-[calc(100vh-3.5rem)] bg-[#F1F5F9] text-slate-900">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
@@ -118,63 +124,66 @@ export default function OverviewPage() {
               </div>
             </div>
 
-            {/* Light Dribbble-Style Live Pipeline Preview Widget */}
+            {/* Light Dribbble-Style Live Mumbai Map Preview Widget */}
             <div className="lg:col-span-5">
-              <div className="rounded-3xl bg-[#F8FAFC] border border-slate-200 p-5 shadow-inner space-y-4">
+              <div className="rounded-3xl bg-[#F8FAFC] border border-slate-200 p-4 shadow-inner space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="h-8 w-8 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-sm">
-                      <Bot className="w-4 h-4" />
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="h-8 w-8 shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                      <MapPin className="w-4 h-4" />
                     </span>
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">Mumbai Ward 4 · Kurla West</p>
-                      <p className="text-[11px] text-slate-500">19.0728°N, 72.8826°E</p>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-slate-900">
+                        {userCoords ? 'Mumbai Map · Your Current Location' : 'Mumbai Map · Default Center'}
+                      </p>
+                      <p className="tabular-nums text-[11px] text-slate-500">
+                        {activeCoords.lat.toFixed(4)}°N, {activeCoords.lng.toFixed(4)}°E
+                        {userCoords?.accuracy ? ` (±${userCoords.accuracy}m)` : ''}
+                      </p>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Live Tracking
-                  </span>
+                  <button
+                    type="button"
+                    onClick={refreshLocation}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 transition"
+                  >
+                    <LocateFixed className="w-3 h-3" />
+                    {locationStatus === 'granted'
+                      ? 'GPS Live'
+                      : locationStatus === 'locating'
+                      ? 'Locating…'
+                      : 'Locate Me'}
+                  </button>
                 </div>
 
-                {/* Telemetry Snapshot */}
-                <div className="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-xs space-y-2.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-600 flex items-center gap-1.5">
-                      <Activity className="w-3.5 h-3.5 text-blue-600" />
-                      ML Hazard Confidence
-                    </span>
-                    <span className="font-bold tabular-nums text-emerald-700">94% Verified</span>
-                  </div>
-                  <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full w-[94%] rounded-full bg-gradient-to-r from-blue-500 to-emerald-500" />
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-                    <div className="rounded-xl bg-slate-50 border border-slate-100 py-1.5 px-2">
-                      <p className="text-[10px] font-medium text-slate-500">Stage 1</p>
-                      <p className="text-xs font-bold text-slate-900">Routine / Safe</p>
-                    </div>
-                    <div className="rounded-xl bg-amber-50/70 border border-amber-200/70 py-1.5 px-2">
-                      <p className="text-[10px] font-medium text-amber-700">HITL Gate</p>
-                      <p className="text-xs font-bold text-amber-900">Pause &lt; 65%</p>
-                    </div>
-                    <div className="rounded-xl bg-rose-50 border border-rose-200/80 py-1.5 px-2">
-                      <p className="text-[10px] font-medium text-rose-700">SOS Kit</p>
-                      <p className="text-xs font-bold text-rose-900">1-Tap 112</p>
-                    </div>
-                  </div>
+                {/* Real Interactive Mumbai Map */}
+                <div className="h-[260px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#e9eef2] shadow-xs">
+                  <CitizenMap
+                    region="MUMBAI"
+                    shelters={shelters}
+                    alerts={alerts}
+                    userCoords={userCoords}
+                    onLocateMe={refreshLocation}
+                    compactControls
+                  />
                 </div>
 
-                {/* Mini Check-In + SOS Mirror */}
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 text-white px-3.5 py-2 text-xs font-bold shadow-sm">
+                {/* Mini Check-In + Full Map Links */}
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <Link
+                    to="/citizen"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 text-xs font-bold shadow-sm transition"
+                  >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    Check In (I&apos;m Safe)
-                  </div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FF3B30] text-white px-4 py-2 text-xs font-extrabold shadow-sm">
+                    Open Full Map &amp; Check In
+                  </Link>
+                  <Link
+                    to="/citizen"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#FF3B30] hover:bg-red-600 text-white px-4 py-2 text-xs font-extrabold shadow-sm transition"
+                  >
                     <Radio className="w-3.5 h-3.5" />
                     SOS Dispatch
-                  </div>
+                  </Link>
                 </div>
               </div>
             </div>

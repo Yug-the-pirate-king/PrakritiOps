@@ -249,3 +249,82 @@ export function useReportQueue(online) {
   const pending = reports.filter((r) => r.status === 'QUEUED').length
   return { reports, pending, addReport, syncNow }
 }
+
+/**
+ * Live browser GPS location with Mumbai fallback handled by callers.
+ * Requests current position immediately and keeps watching while active.
+ */
+export function useCurrentLocation() {
+  const [coords, setCoords] = useState(null)
+  const [status, setStatus] = useState(() =>
+    typeof navigator !== 'undefined' && navigator.geolocation ? 'locating' : 'unsupported',
+  )
+
+  const refreshLocation = useCallback(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setStatus('unsupported')
+      return Promise.resolve(null)
+    }
+    setStatus((prev) => (prev === 'granted' ? 'granted' : 'locating'))
+    return new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const next = {
+            lat: +pos.coords.latitude.toFixed(5),
+            lng: +pos.coords.longitude.toFixed(5),
+            accuracy: Math.round(pos.coords.accuracy || 0),
+          }
+          setCoords(next)
+          setStatus('granted')
+          resolve(next)
+        },
+        () => {
+          setStatus((prev) => (prev === 'granted' ? 'granted' : 'denied'))
+          resolve(null)
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
+      )
+    })
+  }, [])
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setStatus('unsupported')
+      return undefined
+    }
+
+    let active = true
+    const onSuccess = (pos) => {
+      if (!active) return
+      setCoords({
+        lat: +pos.coords.latitude.toFixed(5),
+        lng: +pos.coords.longitude.toFixed(5),
+        accuracy: Math.round(pos.coords.accuracy || 0),
+      })
+      setStatus('granted')
+    }
+    const onError = () => {
+      if (!active) return
+      setStatus((prev) => (prev === 'granted' ? 'granted' : 'denied'))
+    }
+
+    navigator.geolocation.getCurrentPosition(onSuccess, onError, {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 60000,
+    })
+
+    const watchId = navigator.geolocation.watchPosition(onSuccess, () => {}, {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 30000,
+    })
+
+    return () => {
+      active = false
+      navigator.geolocation.clearWatch(watchId)
+    }
+  }, [])
+
+  return { coords, status, refreshLocation }
+}

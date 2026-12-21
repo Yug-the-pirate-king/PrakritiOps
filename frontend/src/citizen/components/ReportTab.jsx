@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MapPin, Send, Clock, Check, RefreshCw } from 'lucide-react';
 
 const TYPES = [
@@ -19,13 +19,21 @@ const TYPE_EMOJI = {
   IM_SAFE: '✅',
 };
 
-export default function ReportTab({ s, lang, role, region, defaultWard, queue, online }) {
+export default function ReportTab({ s, lang, role, region, defaultWard, queue, online, userCoords = null }) {
   const { reports, pending, addReport, syncNow } = queue;
   const [type, setType] = useState('ROAD_FLOODED');
   const [ward, setWard] = useState(defaultWard || '');
   const [note, setNote] = useState('');
-  const [loc, setLoc] = useState(null);
+  const [loc, setLoc] = useState(() =>
+    userCoords ? { lat: userCoords.lat, lng: userCoords.lng } : null,
+  );
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (userCoords && !loc) {
+      setLoc({ lat: userCoords.lat, lng: userCoords.lng });
+    }
+  }, [userCoords, loc]);
 
   function getLocation() {
     if (!navigator.geolocation) return setLoc('error');

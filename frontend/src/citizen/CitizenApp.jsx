@@ -6,6 +6,7 @@ import {
   Check,
   Flashlight,
   LifeBuoy,
+  LocateFixed,
   MapPin,
   Menu,
   MessageSquareWarning,
@@ -23,6 +24,7 @@ import { LANGS, t } from './lib/i18n.js';
 import { speak, stopSpeaking } from './lib/speech.js';
 import {
   useAlerts,
+  useCurrentLocation,
   useDailyStatus,
   useOnline,
   usePersistentState,
@@ -51,11 +53,13 @@ export default function CitizenApp() {
     online,
     region,
   );
+  const { coords: userCoords, status: locationStatus, refreshLocation } = useCurrentLocation();
   const queue = useReportQueue(online);
 
   const regionAlerts = alerts.filter((a) => a.region === region);
   const regionShelters = shelters.filter((p) => p.region === region);
   const centerCfg = REGION_CENTERS[region] || REGION_CENTERS.MUMBAI;
+  const activeCoords = userCoords || centerCfg;
   const liveTracking = online && !fromCache;
 
   const imSafe = async () => {
@@ -63,9 +67,11 @@ export default function CitizenApp() {
       type: 'IM_SAFE',
       region,
       ward: DEFAULT_WARD[region],
-      note: 'Checked in safe via 1-tap Check In button',
-      lat: centerCfg.lat,
-      lng: centerCfg.lng,
+      note: userCoords
+        ? `Checked in safe from GPS (${userCoords.lat}, ${userCoords.lng})`
+        : 'Checked in safe via 1-tap Check In button',
+      lat: activeCoords.lat,
+      lng: activeCoords.lng,
       role,
       language: lang,
     });
@@ -108,7 +114,13 @@ export default function CitizenApp() {
       className="relative h-[calc(100vh-61px)] min-h-[640px] w-full overflow-hidden bg-[#e9eef2]"
     >
       {/* Full-Bleed Light Map Stage */}
-      <CitizenMap region={region} shelters={shelters} alerts={alerts} />
+      <CitizenMap
+        region={region}
+        shelters={shelters}
+        alerts={alerts}
+        userCoords={userCoords}
+        onLocateMe={refreshLocation}
+      />
 
       {/* Top Floating White Cards (Dribbble Reference Header) */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-[450] mx-auto max-w-6xl px-3 sm:px-5">
@@ -162,28 +174,43 @@ export default function CitizenApp() {
         {/* Floating Address & Live Tracking Card */}
         <div className="pointer-events-auto mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-2.5 shadow-lg shadow-slate-900/10 backdrop-blur-md sm:max-w-xl">
           <div className="min-w-0">
-            <div className="truncate text-xs font-extrabold text-slate-900">
-              {dailyStatus?.ward || centerCfg.label}
+            <div className="flex items-center gap-1.5 truncate text-xs font-extrabold text-slate-900">
+              <span>{userCoords ? `Your Current Location · ${dailyStatus?.ward || 'Mumbai'}` : dailyStatus?.ward || centerCfg.label}</span>
             </div>
             <div className="tabular-nums text-[11px] font-medium text-slate-500">
-              Coordinates: {centerCfg.lat.toFixed(4)}°N, {centerCfg.lng.toFixed(4)}°E ·{' '}
-              {dailyStatus?.temp_c ?? 31.8}°C · AQI {Math.round(dailyStatus?.aqi ?? 114)}
+              {userCoords ? 'GPS: ' : 'Mumbai Default: '}
+              {activeCoords.lat.toFixed(4)}°N, {activeCoords.lng.toFixed(4)}°E
+              {userCoords?.accuracy ? ` (±${userCoords.accuracy}m)` : ''} · {dailyStatus?.temp_c ?? 31.8}°C · AQI {Math.round(dailyStatus?.aqi ?? 114)}
             </div>
           </div>
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-              liveTracking
-                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
-            }`}
-          >
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={refreshLocation}
+              className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 ring-1 ring-blue-200 transition hover:bg-blue-100"
+            >
+              <LocateFixed size={12} />
+              {locationStatus === 'granted'
+                ? 'GPS Live'
+                : locationStatus === 'locating'
+                ? 'Locating…'
+                : 'Use My Location'}
+            </button>
             <span
-              className={`h-2 w-2 rounded-full ${
-                liveTracking ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                liveTracking
+                  ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                  : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
               }`}
-            />
-            {liveTracking ? 'Live Tracking' : 'Offline Cached'}
-          </span>
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  liveTracking ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                }`}
+              />
+              {liveTracking ? 'Live' : 'Cached'}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -253,6 +280,7 @@ export default function CitizenApp() {
               defaultWard={DEFAULT_WARD[region]}
               queue={queue}
               online={online}
+              userCoords={userCoords}
             />
           )}
 
