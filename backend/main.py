@@ -29,6 +29,51 @@ from backend.schemas import (
 from backend.store import SQLiteStore
 
 _SCENARIOS = {
+    "mumbai_flash_flood": {
+        "location": "Mumbai - Dadar / Hindmata (Central Mumbai)",
+        "region": "mumbai",
+        "hazard_type": "FLOOD",
+        "severity_tier": "EMERGENCY",
+        "risk_score": 94,
+        "confidence_score": 0.95,
+        "is_false_alarm_risk": False,
+        "raw_metrics": {
+            "source": "chaos_simulator",
+            "rainfall_mm_per_hour": 84.0,
+            "relative_humidity_percent": 92,
+            "high_tide_meters": 4.6,
+        },
+    },
+    "mumbai_false_alarm": {
+        "location": "Mumbai - Andheri Subway (Demo Sensor)",
+        "region": "mumbai",
+        "hazard_type": "FLOOD",
+        "severity_tier": "EMERGENCY",
+        "risk_score": 82,
+        "confidence_score": 0.34,
+        "is_false_alarm_risk": True,
+        "raw_metrics": {
+            "source": "chaos_simulator",
+            "rainfall_mm_per_hour": 195.0,
+            "relative_humidity_percent": 21,
+            "false_alarm_reason": "Andheri rain gauge spike (195 mm/hr) conflicts with 21% humidity and 0 mm neighbors.",
+        },
+    },
+    "mumbai_heat_humidity": {
+        "location": "Mumbai - Bandra Kurla Complex",
+        "region": "mumbai",
+        "hazard_type": "HEAT",
+        "severity_tier": "EMERGENCY",
+        "risk_score": 85,
+        "confidence_score": 0.91,
+        "is_false_alarm_risk": False,
+        "raw_metrics": {
+            "source": "chaos_simulator",
+            "temperature_c": 39.2,
+            "relative_humidity_percent": 78,
+            "heat_index_c": 48.6,
+        },
+    },
     "delhi_flash_flood": {
         "location": "Delhi NCR",
         "region": "delhi",

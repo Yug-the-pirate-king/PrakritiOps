@@ -79,7 +79,7 @@ export default function App() {
               <div className="min-w-0">
                 <div className="text-[15px] font-extrabold tracking-tight text-white">PrakritiOps</div>
                 <div className="hidden truncate text-[11px] font-medium text-slate-400 sm:block">
-                  Hyperlocal response · Delhi & North Maharashtra
+                  Hyperlocal response · Mumbai (Main) · Delhi &amp; North Maharashtra
                 </div>
               </div>
             </div>

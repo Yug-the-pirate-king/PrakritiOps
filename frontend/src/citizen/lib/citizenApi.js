@@ -57,7 +57,8 @@ function normalizeSteps(steps, hiSteps, mrSteps) {
 }
 
 function normalizeRegion(region) {
-  const upper = String(region || 'DELHI').toUpperCase();
+  const upper = String(region || 'MUMBAI').toUpperCase();
+  if (upper === 'MUMBAI') return 'MUMBAI';
   if (upper === 'NORTH_MAHARASHTRA' || upper === 'MAHARASHTRA') return 'MAHARASHTRA';
   return 'DELHI';
 }

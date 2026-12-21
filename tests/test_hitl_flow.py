@@ -183,3 +183,22 @@ def test_offline_report_sync_is_idempotent(tmp_path):
         assert first.status_code == 200 and first.json()["duplicate"] is False
         assert retry.status_code == 200 and retry.json()["duplicate"] is True
         assert len(client.get("/api/citizen/reports").json()) == 1
+
+
+def test_mumbai_chaos_scenarios_and_false_alarm(tmp_path):
+    with TestClient(_app(tmp_path)) as client:
+        flood = client.post(
+            "/api/chaos-simulate", json={"scenario": "mumbai_flash_flood"}
+        )
+        assert flood.status_code == 200
+        flood_data = flood.json()
+        assert flood_data["region"] == "mumbai"
+        assert flood_data["status"] == "PENDING_APPROVAL"
+
+        false_alarm = client.post(
+            "/api/chaos-simulate", json={"scenario": "mumbai_false_alarm"}
+        )
+        assert false_alarm.status_code == 200
+        fa_data = false_alarm.json()
+        assert fa_data["region"] == "mumbai"
+        assert fa_data["is_false_alarm_risk"] is True

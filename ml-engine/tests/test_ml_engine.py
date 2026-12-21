@@ -171,7 +171,8 @@ def test_fastapi_endpoints():
 
     r_regions = client.get("/regions")
     assert r_regions.status_code == 200
-    assert len(r_regions.json()["wards"]) == 10
+    assert len(r_regions.json()["wards"]) == 15
+    assert "mumbai" in r_regions.json()["regions"]
 
     r_scenarios = client.get("/scenarios")
     assert r_scenarios.status_code == 200
