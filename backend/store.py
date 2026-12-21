@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 import threading
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from backend.schemas import AuditEntry, CitizenReport, DraftAlert
+from backend.schemas import (
+    AuditEntry,
+    CitizenReport,
+    DraftAlert,
+    NearbyHelpRequest,
+    Region,
+)
 
 
 def utc_now() -> str:
@@ -62,6 +69,25 @@ class SQLiteStore:
                 );
                 CREATE INDEX IF NOT EXISTS idx_reports_timestamp
                     ON citizen_reports(timestamp);
+                CREATE TABLE IF NOT EXISTS nearby_help (
+                    id TEXT PRIMARY KEY,
+                    report_id TEXT NOT NULL UNIQUE,
+                    region TEXT NOT NULL,
+                    ward TEXT NOT NULL,
+                    message TEXT NOT NULL,
+                    latitude REAL NOT NULL,
+                    longitude REAL NOT NULL,
+                    created_at TEXT NOT NULL,
+                    expires_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_nearby_help_region_expiry
+                    ON nearby_help(region, expires_at);
+                CREATE TABLE IF NOT EXISTS nearby_help_responses (
+                    request_id TEXT NOT NULL REFERENCES nearby_help(id) ON DELETE CASCADE,
+                    responder_id TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    PRIMARY KEY(request_id, responder_id)
+                );
                 CREATE TRIGGER IF NOT EXISTS audit_logs_no_update
                 BEFORE UPDATE ON audit_logs
                 BEGIN
@@ -171,6 +197,10 @@ class SQLiteStore:
 
     def save_report(self, report: CitizenReport) -> bool:
         payload = report.model_dump(mode="json")
+        # Precise coordinates are used only to create a coarse, short-lived
+        # nearby-help pin. They are not retained in the general report feed.
+        payload["lat"] = None
+        payload["lng"] = None
         with self._lock, self._connection:
             cursor = self._connection.execute(
                 """
@@ -188,6 +218,40 @@ class SQLiteStore:
                     json.dumps(payload, ensure_ascii=False),
                 ),
             )
+            if (
+                cursor.rowcount == 1
+                and report.share_with_nearby
+                and report.report_type == "SOS"
+                and report.region is not None
+                and report.lat is not None
+                and report.lng is not None
+            ):
+                now = datetime.now(timezone.utc)
+                created_at = now.isoformat()
+                expires_at = (now + timedelta(minutes=30)).isoformat()
+                self._connection.execute("DELETE FROM nearby_help WHERE expires_at <= ?", (created_at,))
+                # Three decimal places is a neighborhood-scale location,
+                # rather than the precise device coordinates.
+                coarse_lat = round(report.lat, 3)
+                coarse_lng = round(report.lng, 3)
+                self._connection.execute(
+                    """
+                    INSERT OR IGNORE INTO nearby_help
+                        (id, report_id, region, ward, message, latitude, longitude, created_at, expires_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        report.id,
+                        report.id,
+                        report.region,
+                        report.ward,
+                        report.note.strip()[:240] or "A neighbor is requesting urgent help.",
+                        coarse_lat,
+                        coarse_lng,
+                        created_at,
+                        expires_at,
+                    ),
+                )
         return cursor.rowcount == 1
 
     def list_reports(self) -> list[CitizenReport]:
@@ -196,6 +260,88 @@ class SQLiteStore:
                 "SELECT payload FROM citizen_reports ORDER BY timestamp DESC"
             ).fetchall()
         return [CitizenReport.model_validate_json(row["payload"]) for row in rows]
+
+    @staticmethod
+    def _distance_meters(lat1: float, lng1: float, lat2: float, lng2: float) -> int:
+        earth_radius_m = 6_371_000
+        phi1, phi2 = math.radians(lat1), math.radians(lat2)
+        delta_phi = math.radians(lat2 - lat1)
+        delta_lambda = math.radians(lng2 - lng1)
+        value = (
+            math.sin(delta_phi / 2) ** 2
+            + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2) ** 2
+        )
+        return round(earth_radius_m * 2 * math.atan2(math.sqrt(value), math.sqrt(1 - value)))
+
+    def list_nearby_help(
+        self,
+        region: Region,
+        lat: float | None = None,
+        lng: float | None = None,
+        radius_m: int = 3000,
+        limit: int = 50,
+    ) -> list[NearbyHelpRequest]:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._connection:
+            self._connection.execute("DELETE FROM nearby_help WHERE expires_at <= ?", (now,))
+            rows = self._connection.execute(
+                """
+                SELECT h.*,
+                    (SELECT COUNT(*) FROM nearby_help_responses r WHERE r.request_id = h.id)
+                    AS responder_count
+                FROM nearby_help h
+                WHERE h.region = ? AND h.expires_at > ?
+                ORDER BY h.created_at DESC
+                LIMIT ?
+                """,
+                (region, now, limit),
+            ).fetchall()
+
+        results: list[NearbyHelpRequest] = []
+        for row in rows:
+            distance = None
+            if lat is not None and lng is not None:
+                distance = self._distance_meters(lat, lng, row["latitude"], row["longitude"])
+                if distance > radius_m:
+                    continue
+                distance = round(distance / 100) * 100
+            results.append(
+                NearbyHelpRequest(
+                    id=row["id"],
+                    region=row["region"],
+                    ward=row["ward"],
+                    message=row["message"],
+                    lat=row["latitude"],
+                    lng=row["longitude"],
+                    distance_m=distance,
+                    responder_count=row["responder_count"],
+                    created_at=row["created_at"],
+                    expires_at=row["expires_at"],
+                )
+            )
+        return results
+
+    def respond_to_nearby_help(self, request_id: str, responder_id: str) -> tuple[bool, int] | None:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._connection:
+            request = self._connection.execute(
+                "SELECT id FROM nearby_help WHERE id = ? AND expires_at > ?",
+                (request_id, now),
+            ).fetchone()
+            if request is None:
+                return None
+            cursor = self._connection.execute(
+                """
+                INSERT OR IGNORE INTO nearby_help_responses(request_id, responder_id, created_at)
+                VALUES (?, ?, ?)
+                """,
+                (request_id, responder_id, now),
+            )
+            count = self._connection.execute(
+                "SELECT COUNT(*) FROM nearby_help_responses WHERE request_id = ?",
+                (request_id,),
+            ).fetchone()[0]
+        return cursor.rowcount == 1, count
 
     def close(self) -> None:
         with self._lock:

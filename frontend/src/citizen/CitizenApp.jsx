@@ -79,6 +79,22 @@ export default function CitizenApp() {
     setTimeout(() => setCheckInSaved(false), 3500);
   };
 
+  const requestNearbyHelp = ({ lat, lng, note }) =>
+    queue.addReport(
+      {
+        type: 'SOS',
+        region,
+        ward: DEFAULT_WARD[region],
+        note,
+        lat,
+        lng,
+        share_with_nearby: true,
+        role,
+        language: lang,
+      },
+      { waitForSync: true },
+    );
+
   const handleQuickVoice = async () => {
     if (speakingDaily) {
       stopSpeaking();
@@ -175,7 +191,7 @@ export default function CitizenApp() {
         <div className="pointer-events-auto mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-2.5 shadow-lg shadow-slate-900/10 backdrop-blur-md sm:max-w-xl">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 truncate text-xs font-extrabold text-slate-900">
-              <span>{userCoords ? `Your Current Location · ${dailyStatus?.ward || 'Mumbai'}` : dailyStatus?.ward || centerCfg.label}</span>
+              <span>{userCoords ? `Your Current Location · ${region === 'MUMBAI' ? 'Mumbai' : dailyStatus?.ward || region}` : dailyStatus?.ward || centerCfg.label}</span>
             </div>
             <div className="tabular-nums text-[11px] font-medium text-slate-500">
               {userCoords ? 'GPS: ' : 'Mumbai Default: '}
@@ -284,7 +300,15 @@ export default function CitizenApp() {
             />
           )}
 
-          {activeSheet === 'sos' && <SosTab s={s} onImSafe={imSafe} />}
+          {activeSheet === 'sos' && (
+            <SosTab
+              s={s}
+              region={region}
+              online={online}
+              onImSafe={imSafe}
+              onRequestHelp={requestNearbyHelp}
+            />
+          )}
 
           {activeSheet === 'settings' && (
             <div className="space-y-4">

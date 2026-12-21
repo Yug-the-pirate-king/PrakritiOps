@@ -217,7 +217,7 @@ export function useReportQueue(online) {
   }, [reload])
 
   const addReport = useCallback(
-    async (report) => {
+    async (report, { waitForSync = false } = {}) => {
       const row = {
         client_id: crypto.randomUUID ? crypto.randomUUID() : `r-${Date.now()}-${Math.random()}`,
         created_at: new Date().toISOString(),
@@ -225,10 +225,17 @@ export function useReportQueue(online) {
         status: 'QUEUED',
         ...report,
       }
-      await db.reportQueue.add(row)
+      const localId = await db.reportQueue.add(row)
       await reload()
-      if (isNetworkAvailable()) syncNow()
-      return row
+      if (isNetworkAvailable()) {
+        if (waitForSync) {
+          await syncReportQueue()
+          await reload()
+          return (await db.reportQueue.get(localId)) || { ...row, localId }
+        }
+        syncNow()
+      }
+      return { ...row, localId }
     },
     [reload, syncNow],
   )

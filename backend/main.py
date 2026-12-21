@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Callable
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.graph import build_graph
@@ -26,6 +26,9 @@ from backend.schemas import (
     DraftAlert,
     HazardSignal,
     HumanDecision,
+    NearbyHelpResponse,
+    NearbyHelpResponseReceipt,
+    NearbyHelpRequest,
     Region,
     TriggerCycleRequest,
 )
@@ -602,6 +605,43 @@ def create_app(
     @app.get("/api/citizen/reports", response_model=list[CitizenReport])
     def citizen_reports() -> list[CitizenReport]:
         return service().store.list_reports()
+
+    @app.get("/api/citizen/nearby-help", response_model=list[NearbyHelpRequest])
+    def nearby_help(
+        region: Region,
+        lat: float | None = Query(default=None, ge=-90, le=90),
+        lng: float | None = Query(default=None, ge=-180, le=180),
+        radius_m: int = Query(default=3000, ge=250, le=5000),
+    ) -> list[NearbyHelpRequest]:
+        if (lat is None) != (lng is None):
+            raise HTTPException(status_code=422, detail="lat and lng must be supplied together")
+        return service().store.list_nearby_help(
+            region=region,
+            lat=lat,
+            lng=lng,
+            radius_m=radius_m,
+        )
+
+    @app.post(
+        "/api/citizen/nearby-help/{request_id}/respond",
+        response_model=NearbyHelpResponseReceipt,
+    )
+    def respond_to_nearby_help(
+        request_id: str,
+        response: NearbyHelpResponse,
+    ) -> NearbyHelpResponseReceipt:
+        result = service().store.respond_to_nearby_help(
+            request_id=request_id,
+            responder_id=response.responder_id,
+        )
+        if result is None:
+            raise HTTPException(status_code=410, detail="This nearby help request has expired")
+        inserted, count = result
+        return NearbyHelpResponseReceipt(
+            request_id=request_id,
+            responded=inserted,
+            responder_count=count,
+        )
 
     return app
 

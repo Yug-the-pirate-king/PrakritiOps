@@ -54,10 +54,10 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/([a-c]\.tile\.openstreetmap\.org|[a-d]\.basemaps\.cartocdn\.com)\/.*/i,
+            urlPattern: /^https:\/\/(server\.arcgisonline\.com\/ArcGIS\/rest\/services|[a-c]\.tile\.openstreetmap\.org)\/.*/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'map-tiles-cache',
+              cacheName: 'map-tiles-cache-v2',
               expiration: {
                 maxEntries: 350,
                 maxAgeSeconds: 60 * 60 * 24 * 7,

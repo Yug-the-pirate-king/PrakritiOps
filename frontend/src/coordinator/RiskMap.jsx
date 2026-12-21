@@ -162,8 +162,10 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
           className="h-full w-full"
         >
           <TileLayer
-            attribution="&copy; OpenStreetMap contributors &copy; CARTO"
-            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+            attribution="Tiles &copy; Esri"
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
+            maxNativeZoom={18}
+            maxZoom={19}
           />
           <MapViewportSync region={activeRegion} userCoords={userCoords} centerOnUserTick={centerOnUserTick} />
 

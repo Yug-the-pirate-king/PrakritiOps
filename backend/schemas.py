@@ -134,9 +134,45 @@ class CitizenReport(ContractModel):
     id: str = Field(min_length=1, max_length=100)
     ward: str = Field(min_length=1, max_length=160)
     report_type: CitizenReportType
+    region: Region | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
     note: str = Field(default="", max_length=2000)
     created_offline: bool = False
+    share_with_nearby: bool = False
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    @model_validator(mode="after")
+    def nearby_help_requires_opt_in_and_location(self) -> "CitizenReport":
+        if self.share_with_nearby:
+            if self.report_type != CitizenReportType.SOS:
+                raise ValueError("Only SOS reports can be shared as nearby help requests")
+            if self.region is None or self.lat is None or self.lng is None:
+                raise ValueError("Nearby SOS sharing requires region and location")
+        return self
+
+
+class NearbyHelpRequest(ContractModel):
+    id: str
+    region: Region
+    ward: str
+    message: str
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    distance_m: int | None = Field(default=None, ge=0)
+    responder_count: int = Field(default=0, ge=0)
+    created_at: datetime
+    expires_at: datetime
+
+
+class NearbyHelpResponse(ContractModel):
+    responder_id: str = Field(min_length=8, max_length=100)
+
+
+class NearbyHelpResponseReceipt(ContractModel):
+    request_id: str
+    responded: bool
+    responder_count: int = Field(ge=0)
 
 
 class TriggerCycleRequest(ContractModel):

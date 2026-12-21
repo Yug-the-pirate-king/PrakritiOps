@@ -22,6 +22,7 @@ const ML_TIMEOUT_MS = 18000;
 let mockPendingApprovals = [...INITIAL_PENDING_APPROVALS];
 let mockLiveAlerts = [...INITIAL_LIVE_ALERTS];
 let mockAuditLogs = [...INITIAL_AUDIT_LOGS];
+let mockNearbyHelp = [];
 let mockRemoteReports = [
   {
     id: 'rep-seed-mum-safe-1',
@@ -328,6 +329,17 @@ export async function getAuditLog() {
 
 export async function submitCitizenReport(reportInput) {
   const coords = WARD_COORDINATES[reportInput.ward] || { lat: 19.0178, lng: 72.8478, region: 'mumbai' };
+  const shareWithNearby =
+    reportInput.share_with_nearby === true && String(reportInput.report_type).toUpperCase() === 'SOS';
+  if (
+    shareWithNearby &&
+    (reportInput.lat == null ||
+      reportInput.lng == null ||
+      !Number.isFinite(Number(reportInput.lat)) ||
+      !Number.isFinite(Number(reportInput.lng)))
+  ) {
+    throw new Error('LOCATION_REQUIRED_FOR_NEARBY_HELP');
+  }
   const payload = {
     id: reportInput.id || `rep-${Date.now()}`,
     ward: reportInput.ward,
@@ -338,6 +350,7 @@ export async function submitCitizenReport(reportInput) {
     note: reportInput.note || '',
     created_offline: !isNetworkAvailable(),
     timestamp: reportInput.timestamp || new Date().toISOString(),
+    share_with_nearby: shareWithNearby,
   };
 
   if (!isNetworkAvailable()) {
@@ -352,8 +365,12 @@ export async function submitCitizenReport(reportInput) {
         id: payload.id,
         ward: payload.ward,
         report_type: payload.report_type,
+        region: payload.region,
+        lat: shareWithNearby ? Number(reportInput.lat) : null,
+        lng: shareWithNearby ? Number(reportInput.lng) : null,
         note: payload.note,
         created_offline: payload.created_offline,
+        share_with_nearby: shareWithNearby,
         timestamp: payload.timestamp,
       }),
     });
@@ -390,8 +407,12 @@ export async function syncOfflineReports() {
           id: item.id,
           ward: item.ward,
           report_type: item.report_type,
+          region: item.region,
+          lat: item.share_with_nearby ? item.lat : null,
+          lng: item.share_with_nearby ? item.lng : null,
           note: item.note,
           created_offline: item.created_offline,
+          share_with_nearby: item.share_with_nearby === true,
           timestamp: item.timestamp,
         }),
       });
@@ -499,4 +520,50 @@ export async function getCitizenReports() {
   return Array.from(byId.values()).sort(
     (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
   );
+}
+
+export async function getNearbyHelp({
+  region = 'mumbai',
+  lat,
+  lng,
+  radius_m = 3000,
+} = {}) {
+  if (!isNetworkAvailable()) {
+    return { requests: [], source: 'OFFLINE' };
+  }
+  const params = new URLSearchParams({ region, radius_m: String(radius_m) });
+  if (Number.isFinite(lat) && Number.isFinite(lng)) {
+    params.set('lat', String(lat));
+    params.set('lng', String(lng));
+  }
+  try {
+    const data = await fetchJson(`/api/citizen/nearby-help?${params}`);
+    return { requests: Array.isArray(data) ? data : data.requests || [], source: 'LIVE_API' };
+  } catch {
+    return {
+      requests: mockNearbyHelp.filter((request) => request.region === region),
+      source: 'DEMO_FALLBACK',
+    };
+  }
+}
+
+export async function respondToNearbyHelp(requestId, responderId) {
+  try {
+    const result = await fetchJson(`/api/citizen/nearby-help/${encodeURIComponent(requestId)}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({ responder_id: responderId }),
+    });
+    return { result, source: 'LIVE_API' };
+  } catch {
+    const request = mockNearbyHelp.find((item) => item.id === requestId);
+    if (request) request.responder_count = (request.responder_count || 0) + 1;
+    return {
+      result: {
+        request_id: requestId,
+        responded: true,
+        responder_count: request?.responder_count || 1,
+      },
+      source: 'DEMO_FALLBACK',
+    };
+  }
 }

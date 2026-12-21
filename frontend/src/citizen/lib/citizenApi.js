@@ -206,6 +206,49 @@ export async function fetchDailyStatus(regionKey, refresh = false) {
   return res.json();
 }
 
+export async function fetchNearbyHelp(regionKey, coords, radiusM = 3000) {
+  if (!isNetworkAvailable()) throw new Error('OFFLINE_MODE');
+  if (!coords || !Number.isFinite(coords.lat) || !Number.isFinite(coords.lng)) {
+    throw new Error('LOCATION_REQUIRED');
+  }
+  const upper = String(regionKey || 'DELHI').toUpperCase();
+  const region =
+    upper === 'MUMBAI'
+      ? 'mumbai'
+      : upper === 'MAHARASHTRA' || upper === 'NORTH_MAHARASHTRA'
+      ? 'north_maharashtra'
+      : 'delhi';
+  const params = new URLSearchParams({
+    region,
+    lat: String(coords.lat),
+    lng: String(coords.lng),
+    radius_m: String(radiusM),
+  });
+  const response = await fetchWithTimeout(
+    `${API_BASE}/api/citizen/nearby-help?${params.toString()}`,
+    {},
+    3500,
+  );
+  if (!response.ok) throw new Error(`nearby-help ${response.status}`);
+  const data = await response.json();
+  return Array.isArray(data) ? data : data.requests || [];
+}
+
+export async function respondToNearbyHelp(requestId, responderId) {
+  if (!isNetworkAvailable()) throw new Error('OFFLINE_MODE');
+  const response = await fetchWithTimeout(
+    `${API_BASE}/api/citizen/nearby-help/${encodeURIComponent(requestId)}/respond`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ responder_id: responderId }),
+    },
+    3500,
+  );
+  if (!response.ok) throw new Error(`nearby-help response ${response.status}`);
+  return response.json();
+}
+
 export function getMockData() {
   return { alerts: MOCK_ALERTS.map(normalizeAlert), shelters: MOCK_SHELTERS, isDemo: true };
 }
@@ -222,18 +265,37 @@ export async function postCitizenReport(report) {
 
   const rawType = String(report.type || report.report_type || 'SOS').toUpperCase();
   const mappedType = REPORT_TYPE_MAP[rawType] || 'SOS';
+  const shareWithNearby =
+    Boolean(report.share_with_nearby) && mappedType === 'SOS';
+  const hasLocation =
+    report.lat != null &&
+    report.lng != null &&
+    Number.isFinite(Number(report.lat)) &&
+    Number.isFinite(Number(report.lng));
+  if (shareWithNearby && !hasLocation) {
+    throw new Error('A location is required to share a nearby SOS');
+  }
   const noteParts = [
     rawType !== mappedType ? `[${rawType}]` : '',
     report.note || '',
-    report.lat != null && report.lng != null ? `GPS: ${report.lat}, ${report.lng}` : '',
   ].filter(Boolean);
 
+  const upperRegion = String(report.region || 'DELHI').toUpperCase();
+  const region = upperRegion === 'MUMBAI'
+    ? 'mumbai'
+    : upperRegion === 'MAHARASHTRA' || upperRegion === 'NORTH_MAHARASHTRA'
+    ? 'north_maharashtra'
+    : 'delhi';
   const payload = {
     id: String(report.client_id || report.id || `rep-${Date.now()}`),
     ward: String(report.ward || 'Delhi NCR').trim() || 'Delhi NCR',
     report_type: mappedType,
+    region,
+    lat: shareWithNearby ? Number(report.lat) : null,
+    lng: shareWithNearby ? Number(report.lng) : null,
     note: noteParts.join(' ').slice(0, 2000),
     created_offline: Boolean(report.created_offline ?? !isNetworkAvailable()),
+    share_with_nearby: shareWithNearby,
     timestamp: report.created_at || report.timestamp || new Date().toISOString(),
   };
 
