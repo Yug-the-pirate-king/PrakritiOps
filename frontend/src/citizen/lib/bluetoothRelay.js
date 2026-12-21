@@ -120,6 +120,26 @@ export async function sendViaBluetoothGatt(packet) {
   }
 }
 
+export function copyRelayText(text) {
+  if (typeof document !== 'undefined') {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const copied = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (copied) return true;
+    } catch {
+      /* fallback below */
+    }
+  }
+  return false;
+}
+
 export async function shareOfflineViaDevice(packet) {
   const text = formatRelayText(packet);
   if (isNativeShareSupported()) {
@@ -128,26 +148,46 @@ export async function shareOfflineViaDevice(packet) {
         title: `PrakritiOps Offline ${packet.t}`,
         text,
       });
-      return { ok: true, method: 'share', message: 'Opened device Share sheet (Bluetooth / Quick Share).' };
+      return {
+        ok: true,
+        method: 'share',
+        text,
+        message: 'Opened device Share sheet (Bluetooth / Quick Share).',
+      };
     } catch (err) {
       if (err?.name === 'AbortError') {
-        return { ok: false, reason: 'cancelled', message: 'Share cancelled.' };
+        return { ok: false, reason: 'cancelled', text, message: 'Share cancelled.' };
       }
     }
   }
 
   try {
-    await navigator.clipboard.writeText(text);
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return {
+        ok: true,
+        method: 'clipboard',
+        text,
+        message: 'Offline SOS message copied to clipboard — paste in Bluetooth / SMS / local share.',
+      };
+    }
+  } catch {
+    /* fallback to execCommand */
+  }
+
+  if (copyRelayText(text)) {
     return {
       ok: true,
       method: 'clipboard',
-      message: 'Offline relay message copied to clipboard — paste in Bluetooth / local share.',
-    };
-  } catch {
-    return {
-      ok: false,
-      reason: 'failed',
-      message: 'Could not share or copy offline message on this browser.',
+      text,
+      message: 'Offline SOS message copied to clipboard — paste in Bluetooth / SMS / local share.',
     };
   }
+
+  return {
+    ok: false,
+    reason: 'manual_copy',
+    text,
+    message: 'Automatic share is blocked by this browser — copy the offline SOS message below.',
+  };
 }

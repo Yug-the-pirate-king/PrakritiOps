@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import {
   buildRelayPacket,
+  copyRelayText,
+  formatRelayText,
   isWebBluetoothSupported,
   sendViaBluetoothGatt,
   shareOfflineViaDevice,
@@ -200,7 +202,7 @@ export default function SosTab({
       note: helpMessage,
     });
     const res = await sendViaBluetoothGatt(packet);
-    setBtStatus(res);
+    setBtStatus({ ...res, text: res.text || formatRelayText(packet) });
     setBtBusy(false);
   };
 
@@ -213,6 +215,32 @@ export default function SosTab({
     });
     const res = await shareOfflineViaDevice(packet);
     setBtStatus(res);
+  };
+
+  const copyOfflineSosText = async () => {
+    const packet = buildRelayPacket({
+      type: 'SOS',
+      region,
+      ward: region === 'MAHARASHTRA' ? 'North Maharashtra' : 'Mumbai',
+      note: helpMessage,
+    });
+    const text = formatRelayText(packet);
+    let copied = copyRelayText(text);
+    if (!copied && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    setBtStatus({
+      ok: copied,
+      text,
+      message: copied
+        ? 'Offline SOS message copied — paste into Bluetooth, SMS, or Quick Share.'
+        : 'Select and copy the message box below.',
+    });
   };
 
   useEffect(() => {
@@ -536,17 +564,38 @@ export default function SosTab({
               </button>
             </div>
             {btStatus && (
-              <p
-                role="status"
-                aria-live="polite"
-                className={`mt-2.5 rounded-xl px-3 py-2 text-xs font-semibold leading-relaxed ${
-                  btStatus.ok
-                    ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : 'border border-amber-200 bg-amber-50 text-amber-900'
-                }`}
-              >
-                {btStatus.message}
-              </p>
+              <div className="mt-2.5 space-y-2">
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className={`rounded-xl px-3 py-2 text-xs font-semibold leading-relaxed ${
+                    btStatus.ok
+                      ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border border-amber-200 bg-amber-50 text-amber-900'
+                  }`}
+                >
+                  {btStatus.message}
+                </p>
+                {btStatus.text && (
+                  <div className="rounded-xl border border-indigo-200 bg-white p-2.5">
+                    <textarea
+                      readOnly
+                      rows={4}
+                      aria-label="Offline SOS message"
+                      value={btStatus.text}
+                      onFocus={(e) => e.target.select()}
+                      className="w-full resize-none bg-transparent text-xs font-medium text-slate-800 outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={copyOfflineSosText}
+                      className="mt-1.5 inline-flex min-h-9 items-center rounded-lg bg-slate-900 px-3 py-1 text-[11px] font-bold text-white hover:bg-slate-700"
+                    >
+                      Copy SOS Message
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
           </div>
           {nearbyError && (
