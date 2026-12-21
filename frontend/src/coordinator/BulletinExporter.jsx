@@ -2,6 +2,8 @@
 // Prototype only: copies bulletin text. It never sends or broadcasts anything.
 // Integration note: ApprovalQueue's APPROVE payload has no `steps` or `edited_text`.
 // Pass the alert's `steps` (plus `id` and `time`) from the parent when building `bulletins`.
+// ApprovalQueue removes decided alerts, so the parent must requeue any alert that
+// needs instructions submitted for approval.
 import { useRef, useState } from "react";
 import { MessageSquareText, Copy, Check, TriangleAlert, Inbox } from "lucide-react";
 
@@ -36,6 +38,7 @@ const MOCK_BULLETINS = [
 
 const EXPORTABLE = ["APPROVE", "EDIT"];
 const idOf = (item) => item.id || item.thread_id;
+const hasId = (id) => id !== undefined && id !== null && String(id).trim() !== "";
 
 const instructionsFrom = (item) => {
   const edited = String(item.edited_text ?? "").trim();
@@ -148,21 +151,21 @@ const css = `
 
 export default function BulletinExporter({ bulletins }) {
   const [selectedKey, setSelectedKey] = useState("");
-  const [drafts, setDrafts] = useState({});
 
   const isMock = bulletins === undefined;
   const source = isMock ? MOCK_BULLETINS : Array.isArray(bulletins) ? bulletins : [];
 
-  // Any rejection for an ID blocks every record with that ID.
-  const rejected = new Set(source.filter((b) => b?.action === "REJECT").map(idOf));
+  // A rejection blocks only records that share its defined, non-empty ID.
+  const rejected = new Set(
+    source.filter((b) => b?.action === "REJECT").map(idOf).filter(hasId)
+  );
   const options = source
     .filter((b) => b && EXPORTABLE.includes(b.action) && !rejected.has(idOf(b)))
     .map((b, i) => ({ ...b, key: `${idOf(b) || i}-${b.time || ""}-${b.action}` }));
 
   const selected = options.find((b) => b.key === selectedKey) || options[0];
-  const approvedText = selected ? instructionsFrom(selected) : "";
-  const instructions = approvedText || (selected && drafts[selected.key]?.trim()) || "";
-  const message = selected && instructions ? buildMessage(selected, instructions, isMock) : "";
+  const instructions = selected ? instructionsFrom(selected) : "";
+  const message = instructions ? buildMessage(selected, instructions, isMock) : "";
 
   return (
     <section className="be" aria-labelledby="be-title">
@@ -198,20 +201,11 @@ export default function BulletinExporter({ bulletins }) {
               ))}
             </select>
 
-            {!approvedText && (
-              <>
-                <p className="be-warning" role="alert">
-                  This alert has no action instructions. Add them below before copying. Text added
-                  here has not been through approval.
-                </p>
-                <label className="be-label" htmlFor="be-instructions">Action instructions</label>
-                <textarea
-                  id="be-instructions"
-                  rows={4}
-                  value={drafts[selected.key] || ""}
-                  onChange={(e) => setDrafts({ ...drafts, [selected.key]: e.target.value })}
-                />
-              </>
+            {!instructions && (
+              <p className="be-warning" role="alert">
+                This alert has no action instructions, so no bulletin can be copied. Return to the
+                Approval Queue and submit the instructions for approval.
+              </p>
             )}
 
             {/* The key resets the editor when the selected bulletin or its content changes. */}
