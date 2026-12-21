@@ -18,40 +18,32 @@ const SHELTER_MARK = { COOLING: 'C', SHELTER: 'S', HOSPITAL: 'H', WATER: 'W' };
 
 function RiskGauge({ score = 0 }) {
   const clamped = Math.max(0, Math.min(100, Number(score) || 0));
-  const r = 24;
+  const r = 22;
   const circ = 2 * Math.PI * r;
   const offset = circ - (clamped / 100) * circ;
-  const stroke =
-    clamped >= 75 ? '#f43f5e' : clamped >= 50 ? '#f59e0b' : '#34d399';
+  const stroke = clamped >= 75 ? '#ef4444' : clamped >= 50 ? '#f59e0b' : '#10b981';
 
   return (
-    <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
-      <svg className="h-16 w-16 -rotate-90" viewBox="0 0 60 60" aria-hidden="true">
+    <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+      <svg className="h-14 w-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
+        <circle cx="28" cy="28" r={r} fill="none" stroke="#e2e8f0" strokeWidth="5.5" />
         <circle
-          cx="30"
-          cy="30"
-          r={r}
-          fill="none"
-          stroke="rgba(255,255,255,0.08)"
-          strokeWidth="6"
-        />
-        <circle
-          cx="30"
-          cy="30"
+          cx="28"
+          cy="28"
           r={r}
           fill="none"
           stroke={stroke}
-          strokeWidth="6"
+          strokeWidth="5.5"
           strokeLinecap="round"
           strokeDasharray={circ}
           strokeDashoffset={offset}
         />
       </svg>
       <div className="absolute text-center">
-        <div className="tabular-nums text-sm font-black leading-none text-white">
+        <div className="tabular-nums text-xs font-black leading-none text-slate-900">
           {clamped}
         </div>
-        <div className="text-[9px] font-bold uppercase text-slate-400">Risk</div>
+        <div className="text-[8px] font-bold uppercase text-slate-500">Risk</div>
       </div>
     </div>
   );
@@ -70,6 +62,7 @@ export default function AlertsTab({
   dailyStatus,
   refreshingDaily,
   onRefreshDaily,
+  showSheltersOnly = false,
 }) {
   const visible = alerts
     .filter((alert) => alert.region === region)
@@ -80,226 +73,184 @@ export default function AlertsTab({
     );
   const places = shelters.filter((place) => place.region === region);
 
-  return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(290px,.75fr)]">
-      <div className="space-y-4">
-        {dailyStatus && (
-          <section className="relative overflow-hidden rounded-3xl border border-sky-400/20 bg-gradient-to-br from-[#0e1b2d] via-[#0b1322] to-[#080d17] p-4 shadow-[0_18px_50px_rgba(0,0,0,.3)] sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3.5">
-                <RiskGauge score={dailyStatus.risk_score} />
-                <div>
-                  <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-300">
-                    <Sun size={12} />
-                    {s.everydayTitle}
-                  </div>
-                  <h2 className="mt-0.5 text-base font-extrabold text-white sm:text-lg">
-                    {dailyStatus.ward}
-                  </h2>
-                  <p className="text-xs text-slate-400">{s.everydaySub}</p>
-                </div>
-              </div>
-
-              {online && onRefreshDaily && (
-                <button
-                  type="button"
-                  disabled={refreshingDaily}
-                  onClick={onRefreshDaily}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-sky-300/25 bg-sky-400/10 px-3 py-1.5 text-xs font-bold text-sky-100 transition hover:bg-sky-400/20 disabled:opacity-50"
-                >
-                  <RefreshCw size={13} className={refreshingDaily ? 'animate-spin' : ''} />
-                  {s.refreshLive}
-                </button>
-              )}
-            </div>
-
-            <div className="mt-4 grid grid-cols-4 gap-2">
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-2.5 text-center">
-                <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-400">
-                  <Thermometer size={11} className="text-rose-300" /> Temp
-                </div>
-                <div className="tabular-nums mt-0.5 text-sm font-black text-white">
-                  {dailyStatus.temp_c}°C
-                </div>
-              </div>
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-2.5 text-center">
-                <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-400">
-                  <Droplets size={11} className="text-sky-300" /> RH
-                </div>
-                <div className="tabular-nums mt-0.5 text-sm font-black text-white">
-                  {dailyStatus.humidity_pct}%
-                </div>
-              </div>
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-2.5 text-center">
-                <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-400">
-                  <Wind size={11} className="text-amber-300" /> AQI
-                </div>
-                <div className="tabular-nums mt-0.5 text-sm font-black text-amber-200">
-                  {Math.round(dailyStatus.aqi)}
-                </div>
-              </div>
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-2.5 text-center">
-                <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-400">
-                  <Activity size={11} className="text-emerald-300" /> PM2.5
-                </div>
-                <div className="tabular-nums mt-0.5 text-sm font-black text-emerald-200">
-                  {Math.round(dailyStatus.pm2_5)}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.07] p-3.5 text-sm font-semibold leading-snug text-emerald-50">
-              {role === 'commuter'
-                ? lang === 'hi'
-                  ? dailyStatus.commuter_tip_hi
-                  : lang === 'mr'
-                  ? dailyStatus.commuter_tip_mr
-                  : dailyStatus.commuter_tip_en
-                : lang === 'hi'
-                ? dailyStatus.resident_tip_hi
-                : lang === 'mr'
-                ? dailyStatus.resident_tip_mr
-                : dailyStatus.resident_tip_en}
-            </div>
-          </section>
-        )}
-
-        {isDemo && (
-          <div className="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/[0.07] px-4 py-3 text-sm text-amber-100">
-            <CircleAlert className="mt-0.5 shrink-0 text-amber-300" size={17} />
-            <div>
-              <p className="font-semibold">{s.demoData}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-amber-100/65">
-                {s.demoDisclaimer}
-              </p>
-            </div>
+  if (showSheltersOnly) {
+    return (
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900">{s.shelters}</h2>
+            <p className="text-xs text-slate-500">{s.safePlacesHint}</p>
           </div>
-        )}
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
+            {places.length}
+          </span>
+        </div>
 
-        {loading && !visible.length ? (
-          <div className="space-y-3" aria-busy="true" aria-label="Loading alerts">
-            {[0, 1].map((item) => (
-              <div
-                key={item}
-                className="h-64 animate-pulse rounded-3xl border border-white/[0.06] bg-white/[0.035]"
-              />
+        {places.length ? (
+          <ul className="space-y-2">
+            {places.map((place) => (
+              <li
+                key={place.id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-xs font-black text-white">
+                    {SHELTER_MARK[place.type] || '•'}
+                  </span>
+                  <span className="min-w-0 text-sm font-semibold leading-snug text-slate-800">
+                    {(lang === 'hi' && place.name_hi) ||
+                      (lang === 'mr' && place.name_mr) ||
+                      place.name}
+                  </span>
+                </div>
+                {online && place.lat != null && (
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-100"
+                  >
+                    <Navigation size={13} />
+                    {s.openMap}
+                  </a>
+                )}
+              </li>
             ))}
-          </div>
-        ) : visible.length ? (
-          <div className="space-y-4">
-            <div className="flex items-end justify-between gap-3 px-1">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300/75">
-                  {region === 'MUMBAI' ? s.mumbai : region === 'DELHI' ? s.delhi : s.maharashtra}
-                </p>
-                <h2 className="mt-1 text-xl font-bold text-white">{s.tabAlerts}</h2>
-              </div>
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-semibold text-slate-300">
-                {s.alertCount(visible.length)}
-              </span>
-            </div>
-            {visible.map((alert) => (
-              <ActionCard key={alert.thread_id} alert={alert} role={role} lang={lang} s={s} />
-            ))}
-          </div>
+          </ul>
         ) : (
-          <section className="relative overflow-hidden rounded-3xl border border-emerald-300/15 bg-gradient-to-br from-emerald-300/[0.08] via-[#0c1a25] to-[#0b1621] p-6 sm:p-8">
-            <div className="absolute -right-10 -top-16 h-52 w-52 rounded-full bg-emerald-300/[0.06] blur-3xl" />
-            <div className="relative flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-emerald-200/15 bg-emerald-200/[0.08] text-emerald-200">
-                <ShieldCheck size={24} />
-              </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-200/75">
-                  {s.areaStatus}
-                </p>
-                <h2 className="mt-1 text-lg font-bold leading-snug text-white">{s.allClear}</h2>
-                <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-400">
-                  {s.allClearHint}
-                </p>
-              </div>
-            </div>
-          </section>
+          <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+            {s.noSafePlaces}
+          </p>
         )}
-      </div>
+      </section>
+    );
+  }
 
-      <aside className="space-y-4 lg:sticky lg:top-28">
-        <section className="rounded-3xl border border-white/[0.08] bg-[#0b1220]/90 p-4 shadow-[0_16px_50px_rgba(0,0,0,.25)] sm:p-5">
-          <div className="mb-4 flex items-start justify-between gap-3">
+  return (
+    <div className="space-y-4">
+      {dailyStatus && (
+        <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-300/[0.1] text-sky-200">
-                <MapPin size={19} />
-              </div>
+              <RiskGauge score={dailyStatus.risk_score} />
               <div>
-                <h2 className="text-base font-bold text-white">{s.shelters}</h2>
-                <p className="mt-0.5 text-xs text-slate-400">{s.safePlacesHint}</p>
+                <div className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-600">
+                  <Sun size={12} />
+                  {s.everydayTitle}
+                </div>
+                <h2 className="text-sm font-extrabold text-slate-900">{dailyStatus.ward}</h2>
+                <p className="text-[11px] text-slate-500">{s.everydaySub}</p>
               </div>
             </div>
-            {places.length > 0 && (
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-bold text-slate-300">
-                {places.length}
-              </span>
+
+            {online && onRefreshDaily && (
+              <button
+                type="button"
+                disabled={refreshingDaily}
+                onClick={onRefreshDaily}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              >
+                <RefreshCw size={12} className={refreshingDaily ? 'animate-spin' : ''} />
+                {s.refreshLive}
+              </button>
             )}
           </div>
 
-          {places.length ? (
-            <ul className="space-y-2">
-              {places.map((place) => (
-                <li
-                  key={place.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-3 transition hover:border-white/[0.12] hover:bg-white/[0.045]"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-700/60 text-xs font-black text-slate-200">
-                      {SHELTER_MARK[place.type] || '•'}
-                    </span>
-                    <span className="min-w-0 text-sm font-semibold leading-snug text-slate-100">
-                      {(lang === 'hi' && place.name_hi) ||
-                        (lang === 'mr' && place.name_mr) ||
-                        place.name}
-                    </span>
-                  </div>
-                  {online && place.lat != null && (
-                    <a
-                      href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`${s.openMap}: ${place.name}`}
-                      className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 text-xs font-bold text-slate-200 transition hover:bg-white/[0.12]"
-                    >
-                      <Navigation size={14} />
-                      <span className="hidden sm:inline">{s.openMap}</span>
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="rounded-2xl border border-dashed border-white/10 px-4 py-6 text-center text-sm text-slate-400">
-              {s.noSafePlaces}
-            </p>
-          )}
-        </section>
-
-        <section className="rounded-3xl border border-rose-400/20 bg-gradient-to-br from-rose-500/[0.12] to-[#0b1220] p-4 sm:p-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-400/15 text-rose-300">
-              <Phone size={18} />
+          <div className="mt-3 grid grid-cols-4 gap-1.5">
+            <div className="rounded-xl bg-slate-50 px-2 py-2 text-center">
+              <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
+                <Thermometer size={10} className="text-rose-500" /> Temp
+              </div>
+              <div className="tabular-nums text-xs font-black text-slate-900">
+                {dailyStatus.temp_c}°C
+              </div>
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-white">{s.n112}</h2>
-              <p className="mt-0.5 text-xs text-slate-400">{s.sosHint}</p>
+            <div className="rounded-xl bg-slate-50 px-2 py-2 text-center">
+              <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
+                <Droplets size={10} className="text-blue-500" /> RH
+              </div>
+              <div className="tabular-nums text-xs font-black text-slate-900">
+                {dailyStatus.humidity_pct}%
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-50 px-2 py-2 text-center">
+              <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
+                <Wind size={10} className="text-amber-500" /> AQI
+              </div>
+              <div className="tabular-nums text-xs font-black text-amber-700">
+                {Math.round(dailyStatus.aqi)}
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-50 px-2 py-2 text-center">
+              <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
+                <Activity size={10} className="text-emerald-600" /> PM2.5
+              </div>
+              <div className="tabular-nums text-xs font-black text-emerald-700">
+                {Math.round(dailyStatus.pm2_5)}
+              </div>
             </div>
           </div>
-          <a
-            href="tel:112"
-            className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-500 to-red-500 px-4 py-3 text-sm font-extrabold text-white shadow-lg transition hover:brightness-110 active:scale-[.99]"
-          >
-            <Phone size={17} />
-            {s.call} 112
-          </a>
+
+          <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold leading-snug text-emerald-950">
+            {role === 'commuter'
+              ? lang === 'hi'
+                ? dailyStatus.commuter_tip_hi
+                : lang === 'mr'
+                ? dailyStatus.commuter_tip_mr
+                : dailyStatus.commuter_tip_en
+              : lang === 'hi'
+              ? dailyStatus.resident_tip_hi
+              : lang === 'mr'
+              ? dailyStatus.resident_tip_mr
+              : dailyStatus.resident_tip_en}
+          </div>
         </section>
-      </aside>
+      )}
+
+      {isDemo && (
+        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+          <CircleAlert className="mt-0.5 shrink-0 text-amber-600" size={15} />
+          <div>
+            <p className="font-bold">{s.demoData}</p>
+            <p className="text-[11px] text-amber-700">{s.demoDisclaimer}</p>
+          </div>
+        </div>
+      )}
+
+      {loading && !visible.length ? (
+        <div className="space-y-3" aria-busy="true">
+          <div className="h-48 animate-pulse rounded-3xl bg-slate-200" />
+        </div>
+      ) : visible.length ? (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              {region === 'MUMBAI' ? s.mumbai : region === 'DELHI' ? s.delhi : s.maharashtra}
+            </span>
+            <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+              {s.alertCount(visible.length)}
+            </span>
+          </div>
+          {visible.map((alert) => (
+            <ActionCard key={alert.thread_id} alert={alert} role={role} lang={lang} s={s} />
+          ))}
+        </div>
+      ) : (
+        <section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-5">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+              <ShieldCheck size={20} />
+            </div>
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
+                {s.areaStatus}
+              </p>
+              <h2 className="mt-0.5 text-sm font-bold text-slate-900">{s.allClear}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">{s.allClearHint}</p>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

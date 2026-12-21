@@ -1,7 +1,14 @@
-import { useState } from 'react'
-import { MapPin, Send, Clock, Check, RefreshCw } from 'lucide-react'
+import { useState } from 'react';
+import { MapPin, Send, Clock, Check, RefreshCw } from 'lucide-react';
 
-const TYPES = ['ROAD_FLOODED', 'UNDERPASS_FLOODED', 'TREE_FALLEN', 'HEAT_ILLNESS', 'WATER_SHORTAGE', 'SMOKE_FIRE']
+const TYPES = [
+  'ROAD_FLOODED',
+  'UNDERPASS_FLOODED',
+  'TREE_FALLEN',
+  'HEAT_ILLNESS',
+  'WATER_SHORTAGE',
+  'SMOKE_FIRE',
+];
 const TYPE_EMOJI = {
   ROAD_FLOODED: '🌊',
   UNDERPASS_FLOODED: '🚧',
@@ -10,29 +17,28 @@ const TYPE_EMOJI = {
   WATER_SHORTAGE: '🚱',
   SMOKE_FIRE: '🔥',
   IM_SAFE: '✅',
-}
+};
 
 export default function ReportTab({ s, lang, role, region, defaultWard, queue, online }) {
-  const { reports, pending, addReport, syncNow } = queue
-  const [type, setType] = useState('ROAD_FLOODED')
-  const [ward, setWard] = useState(defaultWard || '')
-  const [note, setNote] = useState('')
-  const [loc, setLoc] = useState(null) // {lat,lng} | 'error' | 'loading'
-  const [saved, setSaved] = useState(false)
+  const { reports, pending, addReport, syncNow } = queue;
+  const [type, setType] = useState('ROAD_FLOODED');
+  const [ward, setWard] = useState(defaultWard || '');
+  const [note, setNote] = useState('');
+  const [loc, setLoc] = useState(null);
+  const [saved, setSaved] = useState(false);
 
   function getLocation() {
-    if (!navigator.geolocation) return setLoc('error')
-    setLoc('loading')
-    // GPS works without mobile data.
+    if (!navigator.geolocation) return setLoc('error');
+    setLoc('loading');
     navigator.geolocation.getCurrentPosition(
       (p) => setLoc({ lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5) }),
       () => setLoc('error'),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
-    )
+    );
   }
 
   async function submit(e) {
-    e.preventDefault()
+    e.preventDefault();
     await addReport({
       type,
       region,
@@ -42,22 +48,25 @@ export default function ReportTab({ s, lang, role, region, defaultWard, queue, o
       lng: loc && typeof loc === 'object' ? loc.lng : null,
       role,
       language: lang,
-    })
-    setNote('')
-    setSaved(true)
-    setTimeout(() => setSaved(false), 3000)
+    });
+    setNote('');
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
   }
 
   return (
     <div className="space-y-4">
-      <form onSubmit={submit} className="space-y-4 rounded-2xl bg-slate-900 p-4 ring-1 ring-slate-800 text-white">
+      <form
+        onSubmit={submit}
+        className="space-y-3.5 rounded-3xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm"
+      >
         <div>
-          <h2 className="text-lg font-extrabold">{s.reportTitle}</h2>
-          <p className="text-sm text-slate-400">{s.reportHint}</p>
+          <h2 className="text-base font-extrabold text-slate-900">{s.reportTitle}</h2>
+          <p className="text-xs text-slate-500">{s.reportHint}</p>
         </div>
 
         <fieldset>
-          <legend className="mb-2 text-sm font-bold text-slate-200">{s.hazardType}</legend>
+          <legend className="mb-2 text-xs font-bold text-slate-700">{s.hazardType}</legend>
           <div className="grid grid-cols-2 gap-2">
             {TYPES.map((tp) => (
               <button
@@ -65,10 +74,13 @@ export default function ReportTab({ s, lang, role, region, defaultWard, queue, o
                 key={tp}
                 onClick={() => setType(tp)}
                 aria-pressed={type === tp}
-                className={`flex items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-semibold transition
-                  ${type === tp ? 'bg-white text-slate-900 ring-2 ring-orange-400' : 'bg-slate-800 text-slate-200'}`}
+                className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-left text-xs font-bold transition ${
+                  type === tp
+                    ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                }`}
               >
-                <span className="text-xl" aria-hidden>
+                <span className="text-base" aria-hidden>
                   {TYPE_EMOJI[tp]}
                 </span>
                 {s.types[tp]}
@@ -78,84 +90,99 @@ export default function ReportTab({ s, lang, role, region, defaultWard, queue, o
         </fieldset>
 
         <label className="block">
-          <span className="mb-1 block text-sm font-bold text-slate-200">{s.ward}</span>
+          <span className="mb-1 block text-xs font-bold text-slate-700">{s.ward}</span>
           <input
             value={ward}
             onChange={(e) => setWard(e.target.value)}
-            className="w-full rounded-xl bg-slate-800 px-3 py-3 text-base text-white outline-none focus:ring-2 focus:ring-white/40"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-900 outline-none focus:border-blue-500 focus:bg-white"
           />
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-sm font-bold text-slate-200">{s.note}</span>
+          <span className="mb-1 block text-xs font-bold text-slate-700">{s.note}</span>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={2}
             placeholder={s.notePlaceholder}
-            className="w-full rounded-xl bg-slate-800 px-3 py-3 text-base text-white placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-white/40"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:bg-white"
           />
         </label>
 
         <button
           type="button"
           onClick={getLocation}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-800 px-3 py-3 text-sm font-bold text-slate-100"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
         >
-          <MapPin size={18} />
+          <MapPin size={15} className="text-blue-600" />
           {loc && typeof loc === 'object'
             ? `${s.locationAdded} (${loc.lat}, ${loc.lng})`
             : loc === 'error'
-              ? s.locationFailed
-              : loc === 'loading'
-                ? '…'
-                : s.addLocation}
+            ? s.locationFailed
+            : loc === 'loading'
+            ? '…'
+            : s.addLocation}
         </button>
 
         <button
           type="submit"
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 py-4 text-lg font-black text-white active:scale-95 transition"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-extrabold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[.99]"
         >
-          <Send size={20} /> {s.submit}
+          <Send size={16} /> {s.submit}
         </button>
-        {saved && <p className="rounded-xl bg-emerald-900/60 px-3 py-2 text-sm text-emerald-100">✓ {s.saved}</p>}
+        {saved && (
+          <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+            ✓ {s.saved}
+          </p>
+        )}
       </form>
 
-      <section className="rounded-2xl bg-slate-900 p-4 ring-1 ring-slate-800 text-white">
+      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h3 className="text-base font-bold">{s.myReports}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{s.myReports}</h3>
           {pending > 0 && online && (
-            <button onClick={syncNow} className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900">
-              <RefreshCw size={14} /> {s.syncNow}
+            <button
+              onClick={syncNow}
+              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-bold text-white"
+            >
+              <RefreshCw size={12} /> {s.syncNow}
             </button>
           )}
         </div>
-        {pending > 0 && <p className="mb-2 rounded-lg bg-amber-500/15 px-3 py-2 text-sm text-amber-200">{s.pendingCount(pending)}</p>}
-        <ul className="space-y-2">
-          {reports.slice(0, 10).map((r) => (
-            <li key={r.localId} className="flex items-center justify-between gap-3 rounded-xl bg-slate-800 px-3 py-2.5">
-              <span className="min-w-0 text-sm">
-                <span className="mr-1.5" aria-hidden>
-                  {TYPE_EMOJI[r.type] || '📍'}
+
+        {reports.length === 0 ? (
+          <p className="text-xs text-slate-500">No ground reports submitted yet.</p>
+        ) : (
+          <ul className="space-y-2">
+            {reports.slice(0, 6).map((r) => (
+              <li
+                key={r.localId || r.client_id}
+                className="flex items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="font-bold text-slate-900">
+                    {TYPE_EMOJI[r.type] || '📍'} {s.types[r.type] || r.type}
+                  </div>
+                  <div className="truncate text-slate-600">
+                    {r.ward}
+                    {r.note ? ` — ${r.note}` : ''}
+                  </div>
+                </div>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    r.status === 'SENT'
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {r.status === 'SENT' ? <Check size={11} /> : <Clock size={11} />}
+                  {r.status === 'SENT' ? s.sent : s.queued}
                 </span>
-                <span className="font-semibold">{s.types[r.type] || r.type}</span>
-                <span className="block truncate text-xs text-slate-400">
-                  {r.ward} · {new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </span>
-              </span>
-              {r.status === 'SENT' ? (
-                <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-emerald-300">
-                  <Check size={14} /> {s.sent}
-                </span>
-              ) : (
-                <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-amber-300">
-                  <Clock size={14} /> {s.queued}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
-  )
+  );
 }

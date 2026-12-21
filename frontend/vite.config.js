@@ -15,8 +15,8 @@ export default defineConfig({
         short_name: 'PrakritiOps',
         description:
           'Offline-first Human-in-the-Loop climate alert & SOS coordination PWA for Delhi NCR & North Maharashtra.',
-        theme_color: '#0f172a',
-        background_color: '#020617',
+        theme_color: '#f8fafc',
+        background_color: '#f1f5f9',
         display: 'standalone',
         start_url: '/citizen',
         icons: [
@@ -54,12 +54,12 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/[a-c]\.tile\.openstreetmap\.org\/.*/i,
+            urlPattern: /^https:\/\/([a-c]\.tile\.openstreetmap\.org|[a-d]\.basemaps\.cartocdn\.com)\/.*/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'osm-tiles-cache',
+              cacheName: 'map-tiles-cache',
               expiration: {
-                maxEntries: 250,
+                maxEntries: 350,
                 maxAgeSeconds: 60 * 60 * 24 * 7,
               },
               cacheableResponse: {

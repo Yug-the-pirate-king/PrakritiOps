@@ -6,6 +6,7 @@ import {
   Bot,
   CheckCircle2,
   Cpu,
+  MapPin,
   Radio,
   ShieldAlert,
   ShieldCheck,
@@ -17,226 +18,257 @@ import {
 const FLOW_STEPS = [
   {
     step: '01',
-    title: 'Sense & Filter False Alarms',
-    subtitle: 'Open-Meteo + 4 ML Models',
-    desc: 'Ingests live temp, rainfall, soil moisture & AQI across Mumbai, Delhi, and North Maharashtra. IsolationForest + physics rules flag broken sensor spikes before panic spreads.',
     icon: Cpu,
-    accent: 'text-sky-300 bg-sky-400/10 border-sky-400/25',
+    accent: 'text-sky-700 bg-sky-50 border-sky-200',
+    title: 'Everyday Safety & Multi-Signal AI',
+    description:
+      'Monitors live ward conditions day-to-day (AQI, heat, water stress) and scores flood/hazard risk via RandomForest + IsolationForest.',
   },
   {
     step: '02',
-    title: 'Human Approves Before Broadcast',
-    subtitle: 'LangGraph HITL Gate',
-    desc: 'Emergency alerts pause at interrupt_before=["broadcast_node"]. Coordinators inspect the Agent Decision Trace and click Approve, Edit, or Reject.',
-    icon: ShieldCheck,
-    accent: 'text-emerald-300 bg-emerald-400/10 border-emerald-400/25',
+    icon: UserCheck,
+    accent: 'text-amber-700 bg-amber-50 border-amber-200',
+    title: 'Human-in-the-Loop Command',
+    description:
+      'Low-confidence anomalies or false alarms pause automatically for a human coordinator. Inspect the LangGraph reasoning trace and approve or reject in 1 click.',
   },
   {
     step: '03',
-    title: 'Panic-Proof Offline Action',
-    subtitle: 'Citizen & Commuter PWA',
-    desc: 'Delivers Today’s Ward Status, 3-step cards in English / हिंदी / मराठी, Voice read-aloud, one-tap SOS beacon, and offline hazard reporting that auto-syncs.',
-    icon: WifiOff,
-    accent: 'text-rose-300 bg-rose-400/10 border-rose-400/25',
+    icon: Smartphone,
+    accent: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+    title: 'Map-First Citizen PWA & SOS Loop',
+    description:
+      'Residents get an offline-ready safety map with daily ward status, voice alerts, one-tap Check In ("I\'m Safe"), and an SOS distress signal.',
+  },
+];
+
+const DEMO_WALKTHROUGH = [
+  {
+    num: '1',
+    role: 'Citizen App',
+    title: 'Check Everyday Safety & Map',
+    desc: 'Open Citizen Map to see your ward pill, live temp/AQI telemetry, today’s routine commute advisory, and nearest open shelter pins.',
+    link: '/citizen',
+    cta: 'Open Citizen Map',
+    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+  },
+  {
+    num: '2',
+    role: 'Coordinator',
+    title: 'Inspect Agent Trace & Decide',
+    desc: 'Trigger a Mumbai flash flood or false alarm in Coordinator Command, review the 4-step LangGraph decision trace, and Approve or Reject.',
+    link: '/coordinator',
+    cta: 'Open Coordinator',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+  },
+  {
+    num: '3',
+    role: 'Closed Loop',
+    title: 'Check In & Offline Resilience',
+    desc: 'Tap "Check In (I\'m Safe)" or report an obstruction in Citizen Map, toggle Test Offline in the top bar, and convert reports into commuter advisories.',
+    link: '/citizen',
+    cta: 'Try Check In & SOS',
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
   },
 ];
 
 export default function OverviewPage() {
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 pb-16 sm:px-6 lg:py-10">
-      {/* Dribbble-style Asymmetric Emergency Command Hero */}
-      <section className="relative overflow-hidden rounded-[2rem] border border-white/[0.09] bg-gradient-to-br from-[#0d1524] via-[#09101c] to-[#130b14] p-6 shadow-[0_30px_90px_rgba(0,0,0,.45)] sm:p-10">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-rose-500/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
+    <div className="min-h-[calc(100vh-3.5rem)] bg-[#F1F5F9] text-slate-900">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+        {/* Hero Card */}
+        <section className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-6 sm:p-8 lg:p-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7 space-y-5">
+              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 text-xs font-semibold text-emerald-700">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                Live Mumbai Operations · Day-to-Day &amp; Emergency AI
+              </div>
 
-        <div className="relative grid items-center gap-8 lg:grid-cols-[1.2fr_0.9fr]">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-rose-400/25 bg-rose-500/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.18em] text-rose-200">
-              <Radio className="h-3.5 w-3.5 animate-pulse" />
-              Mumbai Primary · Live Crisis &amp; Everyday Ops
-            </div>
+              <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight text-slate-900 leading-[1.12]">
+                Calm, map-first safety from daily commute advisories to flash-flood SOS.
+              </h1>
 
-            <h1 className="mt-4 text-3xl font-black leading-[1.08] tracking-tight text-white sm:text-5xl">
-              Calm, human-verified action when every minute counts.
-            </h1>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
+                PrakritiOps pairs hyperlocal ML hazard verification and transparent LangGraph reasoning with a bright, mobile-first citizen safety map that stays useful every day—and stays interactive offline.
+              </p>
 
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              <strong>PrakritiOps</strong> turns hyperlocal weather, flood, heatwave &amp; AQI signals
-              into 3-step instructions for citizens and commuters—while keeping{' '}
-              <span className="font-semibold text-emerald-300">
-                human coordinators in strict control of every emergency alert
-              </span>
-              .
-            </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  to="/citizen"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#FF3B30] hover:bg-[#e63329] px-5 py-3 text-sm font-bold text-white shadow-sm shadow-rose-500/25 transition"
+                >
+                  <MapPin className="w-4 h-4" />
+                  Launch Citizen Safety Map
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
 
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link
-                to="/coordinator"
-                className="inline-flex min-h-12 items-center gap-2.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 px-5 py-3 text-sm font-extrabold text-[#041812] shadow-[0_12px_30px_rgba(16,185,129,.25)] transition hover:brightness-105"
-              >
-                <UserCheck className="h-4 w-4" />
-                Open Coordinator Console
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+                <Link
+                  to="/coordinator"
+                  className="inline-flex items-center gap-2 rounded-full bg-slate-900 hover:bg-slate-800 px-5 py-3 text-sm font-bold text-white shadow-sm transition"
+                >
+                  <ShieldAlert className="w-4 h-4 text-amber-400" />
+                  Open Coordinator Command
+                </Link>
 
-              <Link
-                to="/citizen"
-                className="inline-flex min-h-12 items-center gap-2.5 rounded-2xl border border-rose-400/30 bg-rose-500/15 px-5 py-3 text-sm font-extrabold text-rose-100 shadow-[0_12px_30px_rgba(244,63,94,.12)] transition hover:bg-rose-500/25"
-              >
-                <Smartphone className="h-4 w-4" />
-                Open Citizen SOS &amp; Safety
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-
-            <div className="mt-6 flex flex-wrap gap-2 text-[11px] font-bold text-slate-300">
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1">
-                15 Monitored Wards
-              </span>
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1">
-                4 ML + Anomaly Models
-              </span>
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1">
-                LangGraph HITL Gate
-              </span>
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1">
-                100% Offline PWA
-              </span>
-            </div>
-          </div>
-
-          {/* Live System Preview Card */}
-          <div className="rounded-3xl border border-white/10 bg-[#080d17]/95 p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/[0.07] pb-3">
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse" />
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-200">
-                  Live Pipeline Preview
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-600">
+                  <WifiOff className="w-3.5 h-3.5 text-slate-500" />
+                  IndexedDB + PWA Map Cache Ready
                 </span>
               </div>
-              <span className="rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                HITL ARMED
-              </span>
             </div>
 
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center justify-between rounded-2xl border border-rose-500/25 bg-rose-500/[0.08] p-3.5">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/20 text-rose-300">
-                    <ShieldAlert className="h-5 w-5" />
+            {/* Light Dribbble-Style Live Pipeline Preview Widget */}
+            <div className="lg:col-span-5">
+              <div className="rounded-3xl bg-[#F8FAFC] border border-slate-200 p-5 shadow-inner space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="h-8 w-8 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                      <Bot className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <p className="text-xs font-bold text-slate-900">Mumbai Ward 4 · Kurla West</p>
+                      <p className="text-[11px] text-slate-500">19.0728°N, 72.8826°E</p>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Live Tracking
                   </span>
-                  <div>
-                    <div className="text-xs font-extrabold text-white">Mumbai · Dadar / Hindmata</div>
-                    <div className="text-[11px] text-rose-200/80">
-                      Flood Risk 94/100 · Paused for Coordinator
+                </div>
+
+                {/* Telemetry Snapshot */}
+                <div className="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-xs space-y-2.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-600 flex items-center gap-1.5">
+                      <Activity className="w-3.5 h-3.5 text-blue-600" />
+                      ML Hazard Confidence
+                    </span>
+                    <span className="font-bold tabular-nums text-emerald-700">94% Verified</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-full w-[94%] rounded-full bg-gradient-to-r from-blue-500 to-emerald-500" />
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+                    <div className="rounded-xl bg-slate-50 border border-slate-100 py-1.5 px-2">
+                      <p className="text-[10px] font-medium text-slate-500">Stage 1</p>
+                      <p className="text-xs font-bold text-slate-900">Routine / Safe</p>
+                    </div>
+                    <div className="rounded-xl bg-amber-50/70 border border-amber-200/70 py-1.5 px-2">
+                      <p className="text-[10px] font-medium text-amber-700">HITL Gate</p>
+                      <p className="text-xs font-bold text-amber-900">Pause &lt; 65%</p>
+                    </div>
+                    <div className="rounded-xl bg-rose-50 border border-rose-200/80 py-1.5 px-2">
+                      <p className="text-[10px] font-medium text-rose-700">SOS Kit</p>
+                      <p className="text-xs font-bold text-rose-900">1-Tap 112</p>
                     </div>
                   </div>
                 </div>
-                <span className="tabular-nums text-lg font-black text-rose-300">94</span>
-              </div>
 
-              <div className="rounded-2xl border border-sky-400/20 bg-sky-400/[0.06] p-3.5">
-                <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
-                  <Bot className="h-3.5 w-3.5" />
-                  Agent Decision Trace
-                </div>
-                <div className="mt-2 space-y-1.5 text-xs text-slate-300">
-                  <div className="flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-sky-300" />
-                    Ingested Open-Meteo + IsolationForest check
+                {/* Mini Check-In + SOS Mirror */}
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 text-white px-3.5 py-2 text-xs font-bold shadow-sm">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Check In (I&apos;m Safe)
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
-                    Drafted 3-step EN / हिंदी / मराठी cards
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
-                    Interrupted before broadcast · Awaiting approval
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FF3B30] text-white px-4 py-2 text-xs font-extrabold shadow-sm">
+                    <Radio className="w-3.5 h-3.5" />
+                    SOS Dispatch
                   </div>
                 </div>
-              </div>
-
-              <div className="flex items-center justify-between rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.07] px-3.5 py-2.5 text-xs">
-                <span className="flex items-center gap-2 font-bold text-emerald-200">
-                  <Activity className="h-4 w-4" />
-                  Citizen PWA &amp; SOS Ready Offline
-                </span>
-                <span className="font-mono text-[11px] text-emerald-300">IndexedDB</span>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 3-Step Bento */}
-      <section aria-labelledby="how-it-works">
-        <div className="mb-4">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-sky-300/80">
-            HOW IT WORKS
-          </p>
-          <h2 id="how-it-works" className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
-            Three connected layers from signal to street safety
-          </h2>
-        </div>
+        {/* How PrakritiOps Works (3-Column Light Bento) */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+              How It Coordinates Action
+            </h2>
+            <span className="text-xs font-medium text-slate-500">
+              Citizen ↔ ML Engine ↔ Coordinator
+            </span>
+          </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
-          {FLOW_STEPS.map(({ step, title, subtitle, desc, icon: Icon, accent }) => (
-            <article
-              key={step}
-              className="rounded-3xl border border-white/[0.08] bg-[#0b1220]/90 p-5 shadow-lg transition hover:border-white/[0.15]"
-            >
-              <div className="flex items-center justify-between">
-                <span
-                  className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl border ${accent}`}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {FLOW_STEPS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.step}
+                  className="rounded-3xl bg-white border border-slate-200/90 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-4"
                 >
-                  <Icon className="h-5 w-5" />
-                </span>
-                <span className="font-mono text-xs font-bold text-slate-500">STEP {step}</span>
-              </div>
-              <h3 className="mt-4 text-lg font-extrabold text-white">{title}</h3>
-              <p className="mt-0.5 text-xs font-semibold text-emerald-300/85">{subtitle}</p>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-300">{desc}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`inline-flex h-10 w-10 items-center justify-center rounded-2xl border ${item.accent}`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </span>
+                      <span className="text-xs font-bold tabular-nums text-slate-400">
+                        STEP {item.step}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-slate-900">{item.title}</h3>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
-      {/* Quick Walkthrough */}
-      <section className="rounded-3xl border border-white/[0.08] bg-[#0b1220]/85 p-5 sm:p-6">
-        <h2 className="text-base font-extrabold text-white">Try the 3-Minute Demo Loop</h2>
-        <ol className="mt-3 grid gap-3 text-sm text-slate-300 sm:grid-cols-3">
-          <li className="rounded-2xl border border-white/[0.06] bg-[#070b14] p-4">
-            <div className="flex items-center gap-2 font-bold text-amber-200">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              1. Reject a False Alarm
+        {/* 3-Minute Demo Walkthrough */}
+        <section className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-6 sm:p-7 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                3-Minute Interactive Demo Guide
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                Follow these three quick actions to experience the full closed-loop emergency workflow.
+              </p>
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-              Open <strong>Coordinator</strong> → click <strong>1. Test False Alarm</strong> → see
-              the anomaly warning in the Agent Trace → click <strong>Reject</strong>.
-            </p>
-          </li>
-          <li className="rounded-2xl border border-white/[0.06] bg-[#070b14] p-4">
-            <div className="flex items-center gap-2 font-bold text-emerald-200">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              2. Approve Mumbai Flood
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-              Click <strong>2. Simulate Mumbai Flood</strong> → click{' '}
-              <strong>Approve &amp; Broadcast</strong> → view it on the Citizen app.
-            </p>
-          </li>
-          <li className="rounded-2xl border border-white/[0.06] bg-[#070b14] p-4">
-            <div className="flex items-center gap-2 font-bold text-rose-200">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              3. Test Offline &amp; SOS Sync
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-              Open <strong>Citizen</strong> → click <strong>Test Offline</strong> → tap{' '}
-              <strong>I&apos;m Safe</strong> or submit a report → click <strong>Go Online</strong>.
-            </p>
-          </li>
-        </ol>
-      </section>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {DEMO_WALKTHROUGH.map((step) => (
+              <div
+                key={step.num}
+                className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${step.badgeClass}`}
+                    >
+                      {step.role}
+                    </span>
+                    <span className="h-6 w-6 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center">
+                      {step.num}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900">{step.title}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">{step.desc}</p>
+                </div>
+
+                <Link
+                  to={step.link}
+                  className="inline-flex items-center justify-between rounded-xl bg-white border border-slate-200 hover:border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-800 shadow-2xs transition"
+                >
+                  {step.cta}
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
+                </Link>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
