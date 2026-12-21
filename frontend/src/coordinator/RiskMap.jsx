@@ -64,28 +64,31 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
   };
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 shadow-lg">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <MapPin className="h-5 w-5 text-sky-400" />
+    <section className="overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0b1722]/90 p-4 shadow-[0_20px_60px_rgba(0,0,0,.18)] sm:p-5">
+      <div className="mb-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-200/[0.09] text-sky-100">
+            <MapPin className="h-5 w-5" />
+          </span>
           <div>
-            <h2 className="text-base font-bold text-white">Hyperlocal Ward Risk & Ground-Truth Map</h2>
-            <p className="text-xs text-slate-400">
-              AI-scored ward hazards + synced offline Citizen reports ({citizenReports.length} pins)
+            <h2 className="text-lg font-bold text-white">Ward risk map</h2>
+            <p className="mt-0.5 text-xs text-slate-400">
+              {allAlerts.length} alerts <span className="px-1 text-slate-600">·</span> {citizenReports.length} community reports
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {Object.entries(REGIONS).map(([key, cfg]) => (
             <button
               key={key}
               type="button"
+              aria-pressed={activeRegion === key}
               onClick={() => onRegionChange(key)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`min-h-10 rounded-xl px-3 py-2 text-xs font-bold transition ${
                 activeRegion === key
-                  ? 'bg-sky-500 text-slate-950'
-                  : 'border border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
+                  ? 'bg-sky-200 text-[#091a24]'
+                  : 'border border-white/10 bg-white/[0.035] text-slate-300 hover:border-white/20 hover:bg-white/[0.07]'
               }`}
             >
               {cfg.label}
@@ -94,7 +97,7 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
         </div>
       </div>
 
-      <div className="h-80 w-full overflow-hidden rounded-xl border border-slate-800">
+      <div className="h-[340px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#07111c] sm:h-[420px]">
         <MapContainer
           center={REGIONS[activeRegion]?.center || REGIONS.delhi.center}
           zoom={REGIONS[activeRegion]?.zoom || 11}
@@ -164,7 +167,7 @@ export default function RiskMap({ activeRegion, onRegionChange, pendingApprovals
       </div>
 
       {/* Legend */}
-      <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-slate-400">
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/[0.07] pt-3 text-[11px] font-medium text-slate-400">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Paused HITL Alert
         </span>

@@ -14,7 +14,7 @@ import {
   WARD_COORDINATES,
 } from './mockData';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 const DEFAULT_TIMEOUT_MS = 4000;
 const ML_TIMEOUT_MS = 18000;
 

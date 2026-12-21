@@ -50,16 +50,21 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
   };
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 shadow-lg">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <PauseCircle className="h-5 w-5 text-rose-400" />
+    <section className="overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0b1722]/90 p-4 shadow-[0_20px_60px_rgba(0,0,0,.18)] sm:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-300/[0.1] text-rose-200">
+            <PauseCircle className="h-5 w-5" />
+          </span>
           <div>
-            <h2 className="text-base font-bold text-white">
-              LangGraph HITL Approval Queue ({pendingApprovals.length})
-            </h2>
-            <p className="text-xs text-slate-400">
-              Paused at <code className="text-sky-300">interrupt_before=["broadcast_node"]</code> — AI cannot broadcast until you decide.
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-bold text-white">Approval queue</h2>
+              <span className="rounded-full border border-rose-200/15 bg-rose-200/[0.08] px-2.5 py-1 text-[11px] font-bold text-rose-100">
+                {pendingApprovals.length} pending
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-slate-400">
+              Emergency messages stay on hold until a coordinator approves them.
             </p>
           </div>
         </div>
@@ -70,19 +75,21 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
           value={coordinatorName}
           onChange={(e) => setCoordinatorName(e.target.value)}
           placeholder="Coordinator Name"
-          className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-200 focus:border-sky-500 focus:outline-none"
+          className="min-h-10 w-full rounded-xl border border-white/10 bg-[#07111c] px-3 text-sm font-semibold text-slate-200 outline-none transition placeholder:font-normal placeholder:text-slate-500 focus:border-emerald-200/50 sm:w-64"
         />
       </div>
 
       {pendingApprovals.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/60 py-10 text-center">
-          <ShieldCheck className="h-8 w-8 text-emerald-400" />
-          <p className="mt-2 text-sm font-semibold text-slate-200">
-            No emergencies currently paused for approval.
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Use the Demo Chaos Simulator above to inject a Flash Flood, False-Alarm Spike, or Water Crisis.
-          </p>
+        <div className="flex items-center gap-4 rounded-2xl border border-dashed border-white/10 bg-[#07111c]/75 p-5 sm:p-6">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-300/[0.09] text-emerald-200">
+            <ShieldCheck className="h-6 w-6" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-slate-100">No decisions needed right now</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+              Use the scenario controls above to preview an emergency. Nothing is sent to residents until it is approved.
+            </p>
+          </div>
         </div>
       ) : (
         <div className="space-y-4">
@@ -94,29 +101,29 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
             return (
               <div
                 key={item.thread_id}
-                className={`rounded-2xl border p-4 transition ${
+                className={`overflow-hidden rounded-2xl border p-4 sm:p-5 transition ${
                   item.is_false_alarm_risk
-                    ? 'border-yellow-500/60 bg-yellow-950/15'
-                    : 'border-rose-500/40 bg-slate-950/70'
+                    ? 'border-amber-300/25 bg-amber-300/[0.035]'
+                    : 'border-rose-300/20 bg-[#07111c]/75'
                 }`}
               >
                 {/* Header Row */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+                      <span className="rounded-lg border border-white/[0.07] bg-white/[0.04] px-2 py-1 font-mono text-[10px] text-slate-400">
                         {item.thread_id}
                       </span>
-                      <span className="text-xs font-bold uppercase tracking-wider text-sky-400">
+                      <span className="text-xs font-bold uppercase tracking-wider text-sky-200">
                         {item.ward}
                       </span>
                     </div>
-                    <h3 className="mt-1 text-lg font-extrabold text-white">{item.hazard_type}</h3>
+                    <h3 className="mt-2 text-xl font-extrabold text-white">{item.hazard_type}</h3>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     {item.is_false_alarm_risk && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/60 bg-yellow-500/20 px-3 py-1 text-xs font-black text-yellow-300">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/25 bg-amber-200/[0.1] px-3 py-1.5 text-[11px] font-extrabold text-amber-100">
                         <AlertOctagon className="h-3.5 w-3.5" />
                         FALSE-ALARM WARNING
                       </span>
@@ -124,24 +131,24 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-bold ${
                         confidencePct < 60
-                          ? 'bg-yellow-500/20 text-yellow-300'
-                          : 'bg-emerald-500/20 text-emerald-300'
+                          ? 'border border-amber-200/20 bg-amber-200/[0.08] text-amber-100'
+                          : 'border border-emerald-200/15 bg-emerald-200/[0.07] text-emerald-100'
                       }`}
                     >
-                      ML Confidence: {confidencePct}%
+                      Confidence {confidencePct}%
                     </span>
-                    <span className="rounded-full bg-rose-500/20 px-3 py-1 text-xs font-bold text-rose-300">
-                      Risk: {item.risk_score ?? '--'}/100
+                    <span className="rounded-full border border-rose-200/15 bg-rose-200/[0.07] px-3 py-1.5 text-[11px] font-bold text-rose-100">
+                      Risk {item.risk_score ?? '--'}/100
                     </span>
                   </div>
                 </div>
 
                 {/* False-Alarm Diagnostic Note */}
                 {item.is_false_alarm_risk && (
-                  <div className="mt-3 flex items-start gap-2 rounded-xl border border-yellow-500/40 bg-yellow-500/10 p-3 text-xs text-yellow-200">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-400" />
+                  <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-200/20 bg-amber-200/[0.07] p-3.5 text-sm leading-relaxed text-amber-100">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" />
                     <div>
-                      <strong>IsolationForest Anomaly Alert:</strong>{' '}
+                      <strong>Sensor consistency warning:</strong>{' '}
                       {item.false_alarm_reason ||
                         item.raw_metrics?.anomaly_reason ||
                         'Single-sensor spike conflicts with neighboring humidity/station readings. Recommend Rejecting.'}
@@ -150,10 +157,10 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                 )}
 
                 {/* Drafted 3-Step Plans */}
-                <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
-                  <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-3">
-                    <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                      Resident 3-Step Draft
+                <div className="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-3">
+                  <div className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+                    <div className="mb-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-200">
+                      Resident actions
                     </div>
                     {isEditing ? (
                       <div className="space-y-2">
@@ -167,12 +174,12 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                               next[i] = e.target.value;
                               setEditedSteps(next);
                             }}
-                            className="w-full rounded-lg border border-sky-500/50 bg-slate-950 p-2 text-xs text-white focus:outline-none"
+                            className="w-full rounded-xl border border-sky-200/30 bg-[#07111c] p-3 text-sm leading-relaxed text-white outline-none focus:border-sky-200/60"
                           />
                         ))}
                       </div>
                     ) : (
-                      <ol className="list-decimal space-y-1.5 pl-4 text-xs text-slate-200">
+                      <ol className="list-decimal space-y-2 pl-4 text-sm leading-relaxed text-slate-200 marker:font-bold marker:text-emerald-200">
                         {(item.resident_steps || []).map((s, i) => (
                           <li key={i}>{s}</li>
                         ))}
@@ -180,36 +187,36 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                     )}
                   </div>
 
-                  <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-3">
-                    <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-amber-400">
-                      Commuter 3-Step Draft
+                  <div className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+                    <div className="mb-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-amber-100">
+                      Commuter actions
                     </div>
-                    <ol className="list-decimal space-y-1.5 pl-4 text-xs text-slate-200">
+                    <ol className="list-decimal space-y-2 pl-4 text-sm leading-relaxed text-slate-200 marker:font-bold marker:text-amber-100">
                       {(item.commuter_steps || []).map((s, i) => (
                         <li key={i}>{s}</li>
                       ))}
                     </ol>
                   </div>
 
-                  <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-3">
-                    <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-sky-400">
-                      Coordinator Ops & Bilingual Summary
+                  <div className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+                    <div className="mb-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-sky-100">
+                      Coordinator actions
                     </div>
-                    <ol className="list-decimal space-y-1.5 pl-4 text-xs text-slate-200">
+                    <ol className="list-decimal space-y-2 pl-4 text-sm leading-relaxed text-slate-200 marker:font-bold marker:text-sky-100">
                       {(item.coordinator_steps || []).map((s, i) => (
                         <li key={i}>{s}</li>
                       ))}
                     </ol>
                     {item.hindi_summary && (
-                      <div className="mt-2 border-t border-slate-800 pt-2 text-[11px] text-slate-400">
-                        <strong className="text-slate-300">HI:</strong> {item.hindi_summary}
+                      <div className="mt-4 border-t border-white/[0.07] pt-3 text-xs leading-relaxed text-slate-400">
+                        <strong className="text-slate-200">हिंदी:</strong> {item.hindi_summary}
                       </div>
                     )}
                   </div>
                 </div>
 
                 {/* Decision Reason + Action Buttons */}
-                <div className="mt-4 flex flex-col gap-3 border-t border-slate-800 pt-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-5 flex flex-col gap-3 border-t border-white/[0.08] pt-4 xl:flex-row xl:items-center xl:justify-between">
                   <input
                     type="text"
                     value={reasons[item.thread_id] || ''}
@@ -217,7 +224,7 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                       setReasons((prev) => ({ ...prev, [item.thread_id]: e.target.value }))
                     }
                     placeholder="Optional audit note / rejection reason..."
-                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none sm:max-w-sm"
+                    className="min-h-11 w-full rounded-xl border border-white/10 bg-[#07111c] px-3.5 py-2 text-sm text-white outline-none placeholder:text-slate-500 focus:border-sky-200/50 xl:max-w-sm"
                   />
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -227,7 +234,7 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleAction(item, 'EDIT')}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-200 px-4 py-2.5 text-sm font-extrabold text-[#092019] transition hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-55"
                         >
                           <Check className="h-4 w-4" />
                           Save Edit & Broadcast
@@ -235,7 +242,7 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                         <button
                           type="button"
                           onClick={cancelEdit}
-                          className="rounded-xl border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white"
+                          className="min-h-11 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-white/[0.05] hover:text-white"
                         >
                           Cancel
                         </button>
@@ -246,7 +253,7 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleAction(item, 'APPROVE')}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-200 px-4 py-2.5 text-sm font-extrabold text-[#092019] transition hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-55"
                         >
                           <Check className="h-4 w-4" />
                           Approve & Broadcast
@@ -255,7 +262,7 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                           type="button"
                           disabled={isBusy}
                           onClick={() => startEdit(item)}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-300 transition hover:bg-sky-500/25 disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-sky-200/20 bg-sky-200/[0.07] px-3.5 py-2.5 text-sm font-bold text-sky-100 transition hover:bg-sky-200/[0.13] disabled:cursor-wait disabled:opacity-55"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                           Edit & Approve
@@ -264,7 +271,7 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleAction(item, 'REJECT')}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-300 transition hover:bg-rose-500/25 disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-200/20 bg-rose-200/[0.07] px-3.5 py-2.5 text-sm font-bold text-rose-100 transition hover:bg-rose-200/[0.13] disabled:cursor-wait disabled:opacity-55"
                         >
                           <X className="h-4 w-4" />
                           Reject (False Alarm)
