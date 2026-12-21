@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Bluetooth,
   CheckCircle2,
@@ -50,10 +50,9 @@ function sosPattern() {
 
 export function SosFlasher({ s, onClose }) {
   const [on, setOn] = useState(false);
-  const audioRef = useRef(null);
   const closeRef = useRef(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     closeRef.current?.focus();
     const onKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
@@ -66,16 +65,26 @@ export function SosFlasher({ s, onClose }) {
 
     navigator.wakeLock?.request?.('screen').then((w) => (wakeLock = w)).catch(() => {});
 
-    let ctx, osc, gain;
+    let ctx, osc, gain, sirenLfo, sirenDepth;
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       osc = ctx.createOscillator();
       gain = ctx.createGain();
-      osc.frequency.value = 880;
-      gain.gain.value = 0;
+      sirenLfo = ctx.createOscillator();
+      sirenDepth = ctx.createGain();
+
+      // A smooth alternating siren sweep is more recognizable than a fixed beep.
+      osc.type = 'triangle';
+      osc.frequency.value = 820;
+      sirenLfo.type = 'sine';
+      sirenLfo.frequency.value = 1.25;
+      sirenDepth.gain.value = 260;
+      sirenLfo.connect(sirenDepth).connect(osc.frequency);
+      gain.gain.value = 1.0;
       osc.connect(gain).connect(ctx.destination);
       osc.start();
-      audioRef.current = ctx;
+      sirenLfo.start();
+      ctx.resume().catch(() => {});
     } catch {
       /* ignore */
     }
@@ -85,7 +94,6 @@ export function SosFlasher({ s, onClose }) {
       if (cancelled) return;
       const [isOn, units] = seq[i % seq.length];
       setOn(isOn);
-      if (gain) gain.gain.value = isOn ? 0.25 : 0;
       if (isOn && navigator.vibrate) navigator.vibrate(units * UNIT);
       i++;
       timer = setTimeout(step, units * UNIT);
@@ -98,6 +106,7 @@ export function SosFlasher({ s, onClose }) {
       clearTimeout(timer);
       navigator.vibrate?.(0);
       try {
+        sirenLfo?.stop();
         osc?.stop();
         ctx?.close();
       } catch {
@@ -128,6 +137,9 @@ export function SosFlasher({ s, onClose }) {
         }`}
       >
         {s.stopSignal}
+      </span>
+      <span className={`mt-3 text-xs font-semibold ${on ? 'text-black/70' : 'text-white/75'}`}>
+        {s.maxAlarm}
       </span>
     </button>
   );
@@ -172,6 +184,7 @@ export default function SosTab({
   online,
   region,
   ward,
+  userCoords = null,
   onShowRoute,
   initialNearbyHelpRequests = [],
 }) {
@@ -179,7 +192,9 @@ export default function SosTab({
   const [safeDone, setSafeDone] = useState(false);
   const [shareConsent, setShareConsent] = useState(false);
   const [helpMessage, setHelpMessage] = useState('');
-  const [helpCoords, setHelpCoords] = useState(null);
+  const [helpCoords, setHelpCoords] = useState(() =>
+    userCoords ? { lat: userCoords.lat, lng: userCoords.lng } : null,
+  );
   const [locationBusy, setLocationBusy] = useState(false);
   const [shareState, setShareState] = useState('');
   const [nearbyRequests, setNearbyRequests] = useState(initialNearbyHelpRequests);
@@ -242,6 +257,12 @@ export default function SosTab({
         : 'Select and copy the message box below.',
     });
   };
+
+  useEffect(() => {
+    if (userCoords && !helpCoords) {
+      setHelpCoords({ lat: userCoords.lat, lng: userCoords.lng });
+    }
+  }, [userCoords, helpCoords]);
 
   useEffect(() => {
     setNearbyRequests(initialNearbyHelpRequests);
@@ -372,6 +393,9 @@ export default function SosTab({
         <p className="mt-2 text-xs text-slate-600">{s.flashHint}</p>
         <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-amber-800">
           <TriangleAlert size={12} aria-hidden="true" /> {s.flashWarning}
+        </p>
+        <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-700">
+          <TriangleAlert size={12} aria-hidden="true" /> {s.alarmWarning}
         </p>
       </section>
 
@@ -664,18 +688,21 @@ export default function SosTab({
                       <div className="flex flex-wrap items-center gap-2">
                         {!isMine && (
                           <>
-                            <button
-                              type="button"
-                              onClick={() => onShowRoute?.({
-                                lat: request.lat,
-                                lng: request.lng,
-                                label: request.ward,
-                              })}
-                              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60"
-                            >
-                              <Navigation size={13} aria-hidden="true" />
-                              {s.radioDirections}
-                            </button>
+                            {request.lat != null && request.lng != null && (
+                              <button
+                                type="button"
+                                onClick={() => onShowRoute?.({
+                                  lat: request.lat,
+                                  lng: request.lng,
+                                  label: request.ward,
+                                  mode: 'foot',
+                                })}
+                                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60"
+                              >
+                                <Navigation size={13} aria-hidden="true" />
+                                {s.radioDirections}
+                              </button>
+                            )}
                             <button
                               type="button"
                               disabled={!online || alreadyResponded || respondingId === request.id}

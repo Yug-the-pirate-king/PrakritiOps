@@ -188,10 +188,18 @@ export default function CitizenApp() {
     setActiveSheet((prev) => (prev === name ? null : name));
   };
 
-  const showRoute = ({ lat, lng, label }) => {
-    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) return;
+  const showRoute = ({ lat, lng, label, mode = 'driving' }) => {
+    if (
+      lat == null ||
+      lng == null ||
+      !Number.isFinite(Number(lat)) ||
+      !Number.isFinite(Number(lng))
+    ) {
+      return;
+    }
     setRouteSelection({
       id: `${Date.now()}-${lat}-${lng}`,
+      mode,
       origin: userCoords || centerCfg,
       originIsApproximate: !userCoords,
       destination: { lat: Number(lat), lng: Number(lng) },
@@ -465,6 +473,7 @@ export default function CitizenApp() {
               region={region}
               ward={DEFAULT_WARD[region]}
               online={online}
+              userCoords={userCoords}
               initialNearbyHelpRequests={nearbyHelpRequests}
               onImSafe={imSafe}
               onRequestHelp={requestNearbyHelp}
