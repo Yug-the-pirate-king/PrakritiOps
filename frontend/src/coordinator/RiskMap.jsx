@@ -152,9 +152,9 @@ export default function RiskMap({
           <button
             type="button"
             onClick={handleUseMyLocation}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-100"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-800 transition hover:bg-blue-100"
           >
-            <LocateFixed className="h-3.5 w-3.5" />
+            <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
             {locationStatus === 'granted' ? 'Center on My Location' : 'Use My Location'}
           </button>
           {Object.entries(REGIONS).map(([key, cfg]) => (
@@ -163,10 +163,10 @@ export default function RiskMap({
               type="button"
               aria-pressed={activeRegion === key}
               onClick={() => onRegionChange(key)}
-              className={`min-h-10 rounded-full px-3.5 py-2 text-xs font-bold transition ${
+              className={`min-h-11 rounded-full px-4 py-2 text-xs font-bold transition ${
                 activeRegion === key
                   ? 'bg-slate-900 text-white shadow-xs'
-                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
+                  : 'border border-slate-200 bg-slate-50 text-slate-800 hover:border-slate-300 hover:bg-slate-100'
               }`}
             >
               {cfg.label}

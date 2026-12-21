@@ -52,6 +52,9 @@ export default function AuditLog({ auditLogs, liveAlerts }) {
           </div>
         </div>
 
+        <p className="mb-2 text-[11px] font-medium text-slate-600 md:hidden">
+          Swipe horizontally to view all columns →
+        </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[650px] text-left text-xs">
             <thead>

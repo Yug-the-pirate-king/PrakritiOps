@@ -70,18 +70,24 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="app-shell min-h-screen text-slate-900">
-        <header className="sticky top-0 z-50 border-b border-slate-200/90 bg-white/90 shadow-sm backdrop-blur-xl">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-3 px-4 py-2.5 sm:px-6">
-            <div className="flex min-w-0 items-center gap-3">
+      <div className="app-shell flex min-h-dvh flex-col text-slate-900">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[1000] focus:rounded-xl focus:bg-slate-900 focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
+        <header className="sticky top-0 z-50 border-b border-slate-200/90 bg-white/95 shadow-sm backdrop-blur-xl">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2.5 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-md shadow-rose-500/20">
-                <Shield className="h-5 w-5 stroke-[2.4]" />
+                <Shield className="h-5 w-5 stroke-[2.4]" aria-hidden="true" />
               </div>
               <div className="min-w-0">
                 <div className="text-[15px] font-extrabold tracking-tight text-slate-900">
                   PrakritiOps
                 </div>
-                <div className="hidden truncate text-[11px] font-medium text-slate-500 sm:block">
+                <div className="hidden truncate text-[11px] font-medium text-slate-600 sm:block">
                   Mumbai Primary · North Maharashtra
                 </div>
               </div>
@@ -95,40 +101,40 @@ export default function App() {
                 to="/"
                 end
                 className={({ isActive }) =>
-                  `inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold transition sm:flex-none sm:px-4 ${
+                  `inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition sm:min-h-10 sm:flex-none sm:gap-2 sm:px-4 ${
                     isActive
                       ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                      : 'text-slate-700 hover:bg-white/70 hover:text-slate-900'
                   }`
                 }
               >
-                <Compass className="h-4 w-4" />
+                <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Start Here</span>
               </NavLink>
               <NavLink
                 to="/citizen"
                 className={({ isActive }) =>
-                  `inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold transition sm:flex-none sm:px-4 ${
+                  `inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition sm:min-h-10 sm:flex-none sm:gap-2 sm:px-4 ${
                     isActive
-                      ? 'bg-rose-500 text-white shadow-sm shadow-rose-500/25'
-                      : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                      ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/25'
+                      : 'text-slate-700 hover:bg-white/70 hover:text-slate-900'
                   }`
                 }
               >
-                <Smartphone className="h-4 w-4" />
+                <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Citizen Map</span>
               </NavLink>
               <NavLink
                 to="/coordinator"
                 className={({ isActive }) =>
-                  `inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold transition sm:flex-none sm:px-4 ${
+                  `inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition sm:min-h-10 sm:flex-none sm:gap-2 sm:px-4 ${
                     isActive
                       ? 'bg-slate-900 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                      : 'text-slate-700 hover:bg-white/70 hover:text-slate-900'
                   }`
                 }
               >
-                <UserCheck className="h-4 w-4" />
+                <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Coordinator</span>
               </NavLink>
             </nav>
@@ -136,10 +142,10 @@ export default function App() {
             <div className="ml-auto flex shrink-0 items-center gap-2">
               <span
                 data-testid="network-status-pill"
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold tracking-wide ${
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold tracking-wide ${
                   isOnline
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                    : 'border-amber-300 bg-amber-50 text-amber-800'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : 'border-amber-300 bg-amber-50 text-amber-900'
                 }`}
                 aria-live="polite"
               >
@@ -166,8 +172,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={toggleSimOffline}
+                aria-pressed={simOffline}
                 title="Toggle simulated offline mode for quick demo testing"
-                className="min-h-9 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-bold text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900"
+                className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 shadow-xs transition hover:bg-slate-50 hover:text-slate-950 sm:min-h-10 sm:text-[11px]"
               >
                 {simOffline ? 'Go Online' : 'Test Offline'}
               </button>
@@ -175,7 +182,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="min-h-[calc(100vh-61px)]">
+        <main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
           <Routes>
             <Route path="/" element={<OverviewPage />} />
             <Route

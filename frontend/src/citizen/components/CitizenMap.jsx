@@ -194,36 +194,38 @@ export default function CitizenMap({
         ))}
       </MapContainer>
 
-      {/* Floating Right Map Controls (Zoom + Recenter to Current Location) */}
+      {/* Floating Right Map Controls (44px+ accessible touch targets) */}
       <div
+        role="group"
+        aria-label="Map controls"
         className={`pointer-events-auto absolute z-[400] flex flex-col gap-2 ${
-          compactControls ? 'right-3 top-3' : 'right-3 top-44 sm:right-5 sm:top-44'
+          compactControls ? 'right-3 top-3' : 'right-3 top-36 sm:right-5 sm:top-44'
         }`}
       >
         <button
           type="button"
           aria-label="Zoom in"
           onClick={() => mapInstance?.zoomIn()}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition hover:bg-slate-50 active:scale-95"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-md transition hover:bg-slate-50 active:scale-95"
         >
-          <Plus size={18} />
+          <Plus size={19} aria-hidden="true" />
         </button>
         <button
           type="button"
           aria-label="Zoom out"
           onClick={() => mapInstance?.zoomOut()}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition hover:bg-slate-50 active:scale-95"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-md transition hover:bg-slate-50 active:scale-95"
         >
-          <Minus size={18} />
+          <Minus size={19} aria-hidden="true" />
         </button>
         <button
           type="button"
           aria-label="Center on my current location"
           title="Center on my current location"
           onClick={handleRecenter}
-          className="mt-2 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-600 shadow-md transition hover:bg-blue-50 active:scale-95"
+          className="mt-1 flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-700 shadow-md transition hover:bg-blue-50 active:scale-95"
         >
-          <Compass size={18} />
+          <Compass size={19} aria-hidden="true" />
         </button>
       </div>
     </div>

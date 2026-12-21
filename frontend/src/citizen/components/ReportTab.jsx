@@ -82,10 +82,10 @@ export default function ReportTab({ s, lang, role, region, defaultWard, queue, o
                 key={tp}
                 onClick={() => setType(tp)}
                 aria-pressed={type === tp}
-                className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-left text-xs font-bold transition ${
+                className={`flex min-h-12 items-center gap-2 rounded-2xl border px-3 py-2.5 text-left text-xs font-bold transition ${
                   type === tp
-                    ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    ? 'border-blue-700 bg-blue-50 text-blue-950 ring-1 ring-blue-700'
+                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
                 }`}
               >
                 <span className="text-base" aria-hidden>
@@ -120,9 +120,9 @@ export default function ReportTab({ s, lang, role, region, defaultWard, queue, o
         <button
           type="button"
           onClick={getLocation}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100"
         >
-          <MapPin size={15} className="text-blue-600" />
+          <MapPin size={15} className="text-blue-700" aria-hidden="true" />
           {loc && typeof loc === 'object'
             ? s.locationAdded
             : loc === 'error'
@@ -134,12 +134,12 @@ export default function ReportTab({ s, lang, role, region, defaultWard, queue, o
 
         <button
           type="submit"
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-extrabold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[.99]"
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blue-700 px-4 py-3 text-sm font-extrabold text-white shadow-md shadow-blue-700/20 transition hover:bg-blue-800 active:scale-[.99]"
         >
-          <Send size={16} /> {s.submit}
+          <Send size={16} aria-hidden="true" /> {s.submit}
         </button>
         {saved && (
-          <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+          <p role="status" aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
             ✓ {s.saved}
           </p>
         )}
@@ -150,10 +150,11 @@ export default function ReportTab({ s, lang, role, region, defaultWard, queue, o
           <h3 className="text-sm font-bold text-slate-900">{s.myReports}</h3>
           {pending > 0 && online && (
             <button
+              type="button"
               onClick={syncNow}
-              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-bold text-white"
+              className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white"
             >
-              <RefreshCw size={12} /> {s.syncNow}
+              <RefreshCw size={12} aria-hidden="true" /> {s.syncNow}
             </button>
           )}
         </div>

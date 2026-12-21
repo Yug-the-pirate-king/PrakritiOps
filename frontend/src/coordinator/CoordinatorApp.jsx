@@ -212,7 +212,7 @@ export default function CoordinatorApp({ isOnline }) {
             type="button"
             disabled={loading}
             onClick={() => runScenario('mumbai_false_alarm')}
-            className="rounded-full border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
+            className="min-h-11 rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50"
           >
             1. Test False Alarm (Andheri Sensor)
           </button>
@@ -220,7 +220,7 @@ export default function CoordinatorApp({ isOnline }) {
             type="button"
             disabled={loading}
             onClick={() => runScenario('mumbai_flash_flood')}
-            className="rounded-full border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+            className="min-h-11 rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-800 transition hover:bg-rose-100 disabled:opacity-50"
           >
             2. Simulate Mumbai Flood (Dadar / Hindmata)
           </button>
@@ -228,7 +228,7 @@ export default function CoordinatorApp({ isOnline }) {
             type="button"
             disabled={loading}
             onClick={() => runScenario('maharashtra_water_crisis')}
-            className="rounded-full border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-bold text-sky-800 transition hover:bg-sky-100 disabled:opacity-50"
+            className="min-h-11 rounded-full border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-bold text-sky-900 transition hover:bg-sky-100 disabled:opacity-50"
           >
             3. Simulate Maharashtra Water Crisis (Jalgaon)
           </button>
@@ -346,9 +346,9 @@ export default function CoordinatorApp({ isOnline }) {
           <button
             type="button"
             onClick={refreshAll}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-4 text-xs font-bold text-slate-800 transition hover:bg-slate-100"
           >
-            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
             Refresh requests
           </button>
         </div>
@@ -396,18 +396,18 @@ export default function CoordinatorApp({ isOnline }) {
                           href={`https://www.google.com/maps/search/?api=1&query=${request.lat},${request.lng}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex min-h-9 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
                         >
-                          <MapPin size={13} /> Map
+                          <MapPin size={13} aria-hidden="true" /> Map
                         </a>
                       )}
                       <button
                         type="button"
                         disabled={responding || !isOnline}
                         onClick={() => handleRespondToHelp(request.id)}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-slate-900 px-3.5 text-xs font-bold text-white transition hover:bg-slate-700 disabled:cursor-wait disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-slate-900 px-4 text-xs font-bold text-white transition hover:bg-slate-700 disabled:cursor-wait disabled:opacity-50"
                       >
-                        <CheckCircle2 size={13} />
+                        <CheckCircle2 size={13} aria-hidden="true" />
                         {responding ? 'Sending…' : 'Coordinate help'}
                       </button>
                     </div>
@@ -491,11 +491,11 @@ export default function CoordinatorApp({ isOnline }) {
                         type="button"
                         disabled={busyReportId === rep.id}
                         onClick={() => handleConvertReport(rep.id)}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-blue-700 px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-800 disabled:opacity-50"
                       >
-                        <Megaphone className="h-3.5 w-3.5" />
+                        <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
                         Convert to Commuter Advisory
-                        <ArrowRight className="h-3.5 w-3.5" />
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     )}
                   </div>

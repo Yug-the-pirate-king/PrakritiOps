@@ -41,8 +41,14 @@ function sosPattern() {
 export function SosFlasher({ s, onClose }) {
   const [on, setOn] = useState(false);
   const audioRef = useRef(null);
+  const closeRef = useRef(null);
 
   useEffect(() => {
+    closeRef.current?.focus();
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
     let cancelled = false;
     let timer;
     let wakeLock;
@@ -77,6 +83,7 @@ export function SosFlasher({ s, onClose }) {
     step();
 
     return () => {
+      window.removeEventListener('keydown', onKeyDown);
       cancelled = true;
       clearTimeout(timer);
       navigator.vibrate?.(0);
@@ -88,22 +95,26 @@ export function SosFlasher({ s, onClose }) {
       }
       wakeLock?.release?.().catch(() => {});
     };
-  }, []);
+  }, [onClose]);
 
   return (
     <button
+      ref={closeRef}
+      type="button"
+      role="dialog"
+      aria-modal="true"
       onClick={onClose}
       className={`fixed inset-0 z-[1000] flex flex-col items-center justify-end pb-16 transition-none ${
         on ? 'bg-white' : 'bg-black'
       }`}
-      aria-label={s.stopSignal}
+      aria-label={`${s.stopSignal}. Press Escape or tap anywhere to stop.`}
     >
-      <span className={`text-6xl font-black tracking-[0.3em] ${on ? 'text-black' : 'text-white/40'}`}>
+      <span className={`text-6xl font-black tracking-[0.3em] ${on ? 'text-black' : 'text-white/75'}`}>
         SOS
       </span>
       <span
-        className={`mt-4 rounded-full px-5 py-2 text-lg font-bold ${
-          on ? 'bg-black text-white' : 'bg-white/15 text-white'
+        className={`mt-4 rounded-full px-6 py-3 text-lg font-bold ${
+          on ? 'bg-black text-white' : 'bg-white/20 text-white'
         }`}
       >
         {s.stopSignal}
@@ -347,7 +358,7 @@ export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
             placeholder={s.radioPlaceholder}
             className="w-full resize-y rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm leading-relaxed text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white"
           />
-          <span className="mt-1 block text-right text-[10px] text-slate-400">
+          <span className="mt-1 block text-right text-[11px] font-medium text-slate-600">
             {helpMessage.length}/240
           </span>
         </label>
@@ -489,18 +500,18 @@ export default function SosTab({ s, onImSafe, onRequestHelp, online, region }) {
                               href={`https://www.google.com/maps/dir/?api=1&destination=${request.lat},${request.lng}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex min-h-9 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+                              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50"
                             >
-                              <Navigation size={13} />
+                              <Navigation size={13} aria-hidden="true" />
                               {s.radioDirections}
                             </a>
                             <button
                               type="button"
                               disabled={!online || alreadyResponded || respondingId === request.id}
                               onClick={() => offerHelp(request)}
-                              className={`min-h-9 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                              className={`min-h-11 rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
                                 alreadyResponded
-                                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
                                   : 'bg-slate-900 text-white hover:bg-slate-700'
                               } disabled:cursor-not-allowed disabled:opacity-60`}
                             >

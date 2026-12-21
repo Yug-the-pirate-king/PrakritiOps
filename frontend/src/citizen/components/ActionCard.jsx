@@ -31,23 +31,23 @@ const SEVERITY_STYLE = {
   High: {
     card: 'border-amber-200 bg-white',
     header: 'bg-amber-50 border-amber-100',
-    chip: 'bg-amber-600 text-white',
-    stepNum: 'bg-amber-600 text-white',
-    iconBg: 'bg-amber-100 text-amber-700',
+    chip: 'bg-amber-700 text-white',
+    stepNum: 'bg-amber-700 text-white',
+    iconBg: 'bg-amber-100 text-amber-800',
   },
   Moderate: {
     card: 'border-sky-200 bg-white',
     header: 'bg-sky-50 border-sky-100',
-    chip: 'bg-sky-600 text-white',
-    stepNum: 'bg-sky-600 text-white',
-    iconBg: 'bg-sky-100 text-sky-700',
+    chip: 'bg-sky-700 text-white',
+    stepNum: 'bg-sky-700 text-white',
+    iconBg: 'bg-sky-100 text-sky-800',
   },
   Low: {
     card: 'border-emerald-200 bg-white',
     header: 'bg-emerald-50 border-emerald-100',
-    chip: 'bg-emerald-600 text-white',
-    stepNum: 'bg-emerald-600 text-white',
-    iconBg: 'bg-emerald-100 text-emerald-700',
+    chip: 'bg-emerald-700 text-white',
+    stepNum: 'bg-emerald-700 text-white',
+    iconBg: 'bg-emerald-100 text-emerald-800',
   },
 };
 
@@ -141,21 +141,22 @@ export default function ActionCard({ alert, role, lang, s }) {
           ))}
         </ol>
 
-        <div className="mt-4 flex items-center justify-between gap-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <button
+            type="button"
             onClick={toggleVoice}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition active:scale-95 ${
+            className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition active:scale-95 ${
               speaking
-                ? 'bg-rose-600 text-white'
+                ? 'bg-[#D92D20] text-white'
                 : 'bg-slate-900 text-white hover:bg-slate-800'
             }`}
             aria-pressed={speaking}
           >
-            {speaking ? <Square size={14} /> : <Volume2 size={15} />}
+            {speaking ? <Square size={14} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
             {speaking ? s.stop : s.listen}
           </button>
-          <div className="flex items-center gap-1.5 text-right text-[11px] font-semibold text-emerald-700">
-            <ShieldCheck size={14} aria-hidden />
+          <div className="flex items-center gap-1.5 text-right text-xs font-semibold text-emerald-800">
+            <ShieldCheck size={14} aria-hidden="true" />
             <span>
               {s.approvedBy} ·{' '}
               {new Date(alert.approved_at).toLocaleTimeString([], {
@@ -165,7 +166,11 @@ export default function ActionCard({ alert, role, lang, s }) {
             </span>
           </div>
         </div>
-        {voiceNote && <p className="mt-2 text-xs font-semibold text-slate-600">{voiceNote}</p>}
+        {voiceNote && (
+          <p role="status" aria-live="polite" className="mt-2 text-xs font-semibold text-slate-700">
+            {voiceNote}
+          </p>
+        )}
       </div>
     </article>
   );

@@ -24,7 +24,11 @@ function RiskGauge({ score = 0 }) {
   const stroke = clamped >= 75 ? '#ef4444' : clamped >= 50 ? '#f59e0b' : '#10b981';
 
   return (
-    <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+    <div
+      role="img"
+      aria-label={`Ward risk score ${clamped} out of 100`}
+      className="relative flex h-14 w-14 shrink-0 items-center justify-center"
+    >
       <svg className="h-14 w-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
         <circle cx="28" cy="28" r={r} fill="none" stroke="#e2e8f0" strokeWidth="5.5" />
         <circle
@@ -43,7 +47,7 @@ function RiskGauge({ score = 0 }) {
         <div className="tabular-nums text-xs font-black leading-none text-slate-900">
           {clamped}
         </div>
-        <div className="text-[8px] font-bold uppercase text-slate-500">Risk</div>
+        <div className="text-[10px] font-bold uppercase text-slate-700">Risk</div>
       </div>
     </div>
   );
@@ -108,9 +112,9 @@ export default function AlertsTab({
                     href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-100"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 shadow-xs hover:bg-slate-100"
                   >
-                    <Navigation size={13} />
+                    <Navigation size={13} aria-hidden="true" />
                     {s.openMap}
                   </a>
                 )}
@@ -139,7 +143,7 @@ export default function AlertsTab({
                   {s.everydayTitle}
                 </div>
                 <h2 className="text-sm font-extrabold text-slate-900">{dailyStatus.ward}</h2>
-                <p className="text-[11px] text-slate-500">{s.everydaySub}</p>
+                <p className="text-[11px] text-slate-600">{s.everydaySub}</p>
               </div>
             </div>
 
@@ -148,44 +152,44 @@ export default function AlertsTab({
                 type="button"
                 disabled={refreshingDaily}
                 onClick={onRefreshDaily}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
               >
-                <RefreshCw size={12} className={refreshingDaily ? 'animate-spin' : ''} />
+                <RefreshCw size={12} className={refreshingDaily ? 'animate-spin' : ''} aria-hidden="true" />
                 {s.refreshLive}
               </button>
             )}
           </div>
 
-          <div className="mt-3 grid grid-cols-4 gap-1.5">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="rounded-xl bg-slate-50 px-2 py-2 text-center">
-              <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
-                <Thermometer size={10} className="text-rose-500" /> Temp
+              <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
+                <Thermometer size={11} className="text-rose-600" aria-hidden="true" /> Temp
               </div>
               <div className="tabular-nums text-xs font-black text-slate-900">
                 {dailyStatus.temp_c}°C
               </div>
             </div>
             <div className="rounded-xl bg-slate-50 px-2 py-2 text-center">
-              <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
-                <Droplets size={10} className="text-blue-500" /> RH
+              <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
+                <Droplets size={11} className="text-blue-600" aria-hidden="true" /> RH
               </div>
               <div className="tabular-nums text-xs font-black text-slate-900">
                 {dailyStatus.humidity_pct}%
               </div>
             </div>
             <div className="rounded-xl bg-slate-50 px-2 py-2 text-center">
-              <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
-                <Wind size={10} className="text-amber-500" /> AQI
+              <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
+                <Wind size={11} className="text-amber-600" aria-hidden="true" /> AQI
               </div>
-              <div className="tabular-nums text-xs font-black text-amber-700">
+              <div className="tabular-nums text-xs font-black text-amber-800">
                 {Math.round(dailyStatus.aqi)}
               </div>
             </div>
             <div className="rounded-xl bg-slate-50 px-2 py-2 text-center">
-              <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
-                <Activity size={10} className="text-emerald-600" /> PM2.5
+              <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
+                <Activity size={11} className="text-emerald-700" aria-hidden="true" /> PM2.5
               </div>
-              <div className="tabular-nums text-xs font-black text-emerald-700">
+              <div className="tabular-nums text-xs font-black text-emerald-800">
                 {Math.round(dailyStatus.pm2_5)}
               </div>
             </div>

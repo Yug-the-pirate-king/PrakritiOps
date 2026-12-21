@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+
 from fastapi.testclient import TestClient
 
 from backend.main import PrakritiOpsService, create_app
@@ -51,6 +53,24 @@ def test_nearby_sos_requires_explicit_consent_and_coarsens_location(tmp_path):
         report = client.get("/api/citizen/reports").json()[0]
         assert report["lat"] is None
         assert report["lng"] is None
+
+        connection = client.app.state.prakritiops.store.connection
+        expired = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
+        connection.execute(
+            "UPDATE nearby_help SET expires_at = ? WHERE id = ?",
+            (expired, "help-1"),
+        )
+        connection.commit()
+        after_expiry = client.get(
+            "/api/citizen/nearby-help",
+            params={
+                "region": "mumbai",
+                "lat": 19.076,
+                "lng": 72.878,
+                "radius_m": 3000,
+            },
+        )
+        assert after_expiry.json() == []
 
 
 def test_nearby_feed_is_region_and_radius_scoped_and_responses_are_idempotent(tmp_path):
