@@ -397,7 +397,6 @@ class PrakritiOpsService:
             result = self._graph.invoke(None, config=config)
         alert = DraftAlert.model_validate(result["draft"])
         self.store.upsert_alert(alert)
-        self._daily_cache[str(signal.region)] = _daily_status_from_signal(signal)
         return alert
 
     def get_daily_status(self, region: str, refresh: bool = False) -> DailyWardStatus:
