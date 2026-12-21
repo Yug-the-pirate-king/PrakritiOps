@@ -122,32 +122,46 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                     <h3 className="mt-2 text-xl font-extrabold text-white">{item.hazard_type}</h3>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     {item.is_false_alarm_risk && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/25 bg-amber-200/[0.1] px-3 py-1.5 text-[11px] font-extrabold text-amber-100">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1.5 text-[11px] font-extrabold text-amber-200 shadow-sm">
                         <AlertOctagon className="h-3.5 w-3.5" />
                         FALSE-ALARM WARNING
                       </span>
                     )}
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-bold ${
-                        confidencePct < 60
-                          ? 'border border-amber-200/20 bg-amber-200/[0.08] text-amber-100'
-                          : 'border border-emerald-200/15 bg-emerald-200/[0.07] text-emerald-100'
-                      }`}
-                    >
-                      Confidence {confidencePct}%
-                    </span>
-                    <span className="rounded-full border border-rose-200/15 bg-rose-200/[0.07] px-3 py-1.5 text-[11px] font-bold text-rose-100">
-                      Risk {item.risk_score ?? '--'}/100
-                    </span>
+                    <div className="min-w-[130px] rounded-xl border border-white/[0.08] bg-[#070d16] px-3 py-1.5">
+                      <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
+                        <span>ML Confidence</span>
+                        <span className={`tabular-nums ${confidencePct < 60 ? 'text-amber-300' : 'text-emerald-300'}`}>
+                          {confidencePct}%
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className={`h-full rounded-full ${confidencePct < 60 ? 'bg-amber-400' : 'bg-emerald-400'}`}
+                          style={{ width: `${confidencePct}%` }}
+                        />
+                      </div>
+                    </div>
+                    <div className="min-w-[115px] rounded-xl border border-white/[0.08] bg-[#070d16] px-3 py-1.5">
+                      <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
+                        <span>Risk Index</span>
+                        <span className="tabular-nums text-rose-300">{item.risk_score ?? '--'}/100</span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-500"
+                          style={{ width: `${Math.min(100, Math.max(0, Number(item.risk_score) || 0))}%` }}
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
 
                 {/* False-Alarm Diagnostic Note */}
                 {item.is_false_alarm_risk && (
-                  <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-200/20 bg-amber-200/[0.07] p-3.5 text-sm leading-relaxed text-amber-100">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" />
+                  <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-3.5 text-sm leading-relaxed text-amber-100">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
                     <div>
                       <strong>Sensor consistency warning:</strong>{' '}
                       {item.false_alarm_reason ||
@@ -157,34 +171,49 @@ export default function ApprovalQueue({ pendingApprovals, onDecide, busyThreadId
                   </div>
                 )}
 
-                {/* LangGraph Agent Reasoning Trace */}
-                {(item.agent_trace?.length > 0 || true) && (
-                  <div className="mt-4 rounded-2xl border border-sky-300/15 bg-sky-300/[0.04] p-3.5">
-                    <div className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-200">
+                {/* LangGraph Agent Reasoning Trace (Connected Stepper) */}
+                <div className="mt-4 rounded-2xl border border-sky-400/20 bg-sky-500/[0.05] p-4">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-300">
                       <Bot className="h-3.5 w-3.5" />
                       LangGraph Agent Decision Trace
-                    </div>
-                    <ol className="space-y-1.5 text-xs leading-relaxed text-slate-300">
-                      {(item.agent_trace?.length
-                        ? item.agent_trace
-                        : [
-                            `Assessed ${item.ward}: ${item.hazard_type} (Risk ${item.risk_score ?? '--'}/100, ML confidence ${confidencePct}%).`,
-                            item.is_false_alarm_risk
-                              ? 'Anomaly check flagged sensor contradiction -> recommending human rejection.'
-                              : 'Multi-sensor consistency verified -> drafted <=3-step EN/HI/MR playbooks.',
-                            'Routing gate triggered interrupt_before=["broadcast_node"] -> paused for coordinator.',
-                          ]
-                      ).map((step, idx) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sky-200/15 text-[10px] font-black text-sky-200">
+                    </span>
+                    <span className="rounded-full border border-rose-400/25 bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-200">
+                      Paused at Human Gate
+                    </span>
+                  </div>
+                  <ol className="relative space-y-2.5 pl-6 text-xs leading-relaxed text-slate-300">
+                    <span aria-hidden="true" className="absolute bottom-2 left-2.5 top-2 w-px bg-sky-400/25" />
+                    {(item.agent_trace?.length
+                      ? item.agent_trace
+                      : [
+                          `Assessed ${item.ward}: ${item.hazard_type} (Risk ${item.risk_score ?? '--'}/100, ML confidence ${confidencePct}%).`,
+                          item.is_false_alarm_risk
+                            ? 'Anomaly check flagged sensor contradiction -> recommending human rejection.'
+                            : 'Multi-sensor consistency verified -> drafted <=3-step EN/HI/MR playbooks.',
+                          'Routing gate triggered interrupt_before=["broadcast_node"] -> paused for coordinator.',
+                        ]
+                    ).map((step, idx, arr) => {
+                      const isLast = idx === arr.length - 1;
+                      return (
+                        <li key={idx} className="relative">
+                          <span
+                            className={`absolute -left-6 top-0.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black ring-2 ring-[#07111c] ${
+                              isLast
+                                ? 'bg-rose-500 text-white'
+                                : idx === 1 && item.is_false_alarm_risk
+                                ? 'bg-amber-400 text-slate-950'
+                                : 'bg-sky-400 text-slate-950'
+                            }`}
+                          >
                             {idx + 1}
                           </span>
                           <span>{step}</span>
                         </li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
+                      );
+                    })}
+                  </ol>
+                </div>
 
                 {/* Drafted 3-Step Plans */}
                 <div className="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-3">

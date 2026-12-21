@@ -1,34 +1,101 @@
-import { CircleAlert, MapPin, Navigation, Phone, RefreshCw, ShieldCheck, Sun } from 'lucide-react'
-import ActionCard from './ActionCard.jsx'
+import {
+  Activity,
+  CircleAlert,
+  Droplets,
+  MapPin,
+  Navigation,
+  Phone,
+  RefreshCw,
+  ShieldCheck,
+  Sun,
+  Thermometer,
+  Wind,
+} from 'lucide-react';
+import ActionCard from './ActionCard.jsx';
 
-const SEVERITY_RANK = { Critical: 0, High: 1, Moderate: 2, Low: 3 }
-const SHELTER_MARK = { COOLING: 'C', SHELTER: 'S', HOSPITAL: 'H', WATER: 'W' }
+const SEVERITY_RANK = { Critical: 0, High: 1, Moderate: 2, Low: 3 };
+const SHELTER_MARK = { COOLING: 'C', SHELTER: 'S', HOSPITAL: 'H', WATER: 'W' };
 
-export default function AlertsTab({ s, alerts, shelters, role, lang, region, isDemo, online, loading, dailyStatus, refreshingDaily, onRefreshDaily }) {
+function RiskGauge({ score = 0 }) {
+  const clamped = Math.max(0, Math.min(100, Number(score) || 0));
+  const r = 24;
+  const circ = 2 * Math.PI * r;
+  const offset = circ - (clamped / 100) * circ;
+  const stroke =
+    clamped >= 75 ? '#f43f5e' : clamped >= 50 ? '#f59e0b' : '#34d399';
+
+  return (
+    <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+      <svg className="h-16 w-16 -rotate-90" viewBox="0 0 60 60" aria-hidden="true">
+        <circle
+          cx="30"
+          cy="30"
+          r={r}
+          fill="none"
+          stroke="rgba(255,255,255,0.08)"
+          strokeWidth="6"
+        />
+        <circle
+          cx="30"
+          cy="30"
+          r={r}
+          fill="none"
+          stroke={stroke}
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={circ}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <div className="absolute text-center">
+        <div className="tabular-nums text-sm font-black leading-none text-white">
+          {clamped}
+        </div>
+        <div className="text-[9px] font-bold uppercase text-slate-400">Risk</div>
+      </div>
+    </div>
+  );
+}
+
+export default function AlertsTab({
+  s,
+  alerts,
+  shelters,
+  role,
+  lang,
+  region,
+  isDemo,
+  online,
+  loading,
+  dailyStatus,
+  refreshingDaily,
+  onRefreshDaily,
+}) {
   const visible = alerts
     .filter((alert) => alert.region === region)
     .sort(
       (a, b) =>
         (SEVERITY_RANK[a.severity_tier] ?? 9) - (SEVERITY_RANK[b.severity_tier] ?? 9) ||
         new Date(b.approved_at) - new Date(a.approved_at),
-    )
-  const places = shelters.filter((place) => place.region === region)
+    );
+  const places = shelters.filter((place) => place.region === region);
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(290px,.75fr)]">
       <div className="space-y-4">
         {dailyStatus && (
-          <section className="rounded-3xl border border-sky-300/20 bg-gradient-to-br from-sky-400/[0.09] via-[#0c1a25] to-[#0b1621] p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-300/[0.14] text-sky-200">
-                  <Sun size={19} />
-                </span>
+          <section className="relative overflow-hidden rounded-3xl border border-sky-400/20 bg-gradient-to-br from-[#0e1b2d] via-[#0b1322] to-[#080d17] p-4 shadow-[0_18px_50px_rgba(0,0,0,.3)] sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <RiskGauge score={dailyStatus.risk_score} />
                 <div>
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-200/80">
+                  <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-300">
+                    <Sun size={12} />
                     {s.everydayTitle}
-                  </p>
-                  <h2 className="mt-0.5 text-base font-bold text-white">{dailyStatus.ward}</h2>
+                  </div>
+                  <h2 className="mt-0.5 text-base font-extrabold text-white sm:text-lg">
+                    {dailyStatus.ward}
+                  </h2>
                   <p className="text-xs text-slate-400">{s.everydaySub}</p>
                 </div>
               </div>
@@ -38,7 +105,7 @@ export default function AlertsTab({ s, alerts, shelters, role, lang, region, isD
                   type="button"
                   disabled={refreshingDaily}
                   onClick={onRefreshDaily}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200/20 bg-sky-200/[0.08] px-3 py-1.5 text-xs font-bold text-sky-100 transition hover:bg-sky-200/[0.15] disabled:opacity-50"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-sky-300/25 bg-sky-400/10 px-3 py-1.5 text-xs font-bold text-sky-100 transition hover:bg-sky-400/20 disabled:opacity-50"
                 >
                   <RefreshCw size={13} className={refreshingDaily ? 'animate-spin' : ''} />
                   {s.refreshLive}
@@ -46,29 +113,53 @@ export default function AlertsTab({ s, alerts, shelters, role, lang, region, isD
               )}
             </div>
 
-            <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-2 py-2">
-                <div className="text-[10px] font-semibold text-slate-400">Temp</div>
-                <div className="text-sm font-extrabold text-white">{dailyStatus.temp_c}°C</div>
+            <div className="mt-4 grid grid-cols-4 gap-2">
+              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-2.5 text-center">
+                <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-400">
+                  <Thermometer size={11} className="text-rose-300" /> Temp
+                </div>
+                <div className="tabular-nums mt-0.5 text-sm font-black text-white">
+                  {dailyStatus.temp_c}°C
+                </div>
               </div>
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-2 py-2">
-                <div className="text-[10px] font-semibold text-slate-400">RH</div>
-                <div className="text-sm font-extrabold text-white">{dailyStatus.humidity_pct}%</div>
+              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-2.5 text-center">
+                <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-400">
+                  <Droplets size={11} className="text-sky-300" /> RH
+                </div>
+                <div className="tabular-nums mt-0.5 text-sm font-black text-white">
+                  {dailyStatus.humidity_pct}%
+                </div>
               </div>
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-2 py-2">
-                <div className="text-[10px] font-semibold text-slate-400">AQI</div>
-                <div className="text-sm font-extrabold text-amber-200">{Math.round(dailyStatus.aqi)}</div>
+              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-2.5 text-center">
+                <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-400">
+                  <Wind size={11} className="text-amber-300" /> AQI
+                </div>
+                <div className="tabular-nums mt-0.5 text-sm font-black text-amber-200">
+                  {Math.round(dailyStatus.aqi)}
+                </div>
               </div>
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-2 py-2">
-                <div className="text-[10px] font-semibold text-slate-400">Risk</div>
-                <div className="text-sm font-extrabold text-emerald-200">{dailyStatus.risk_score}/100</div>
+              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-2.5 text-center">
+                <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-400">
+                  <Activity size={11} className="text-emerald-300" /> PM2.5
+                </div>
+                <div className="tabular-nums mt-0.5 text-sm font-black text-emerald-200">
+                  {Math.round(dailyStatus.pm2_5)}
+                </div>
               </div>
             </div>
 
-            <div className="mt-3 rounded-2xl border border-white/[0.07] bg-white/[0.035] p-3 text-sm font-semibold leading-snug text-slate-100">
+            <div className="mt-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.07] p-3.5 text-sm font-semibold leading-snug text-emerald-50">
               {role === 'commuter'
-                ? (lang === 'hi' ? dailyStatus.commuter_tip_hi : lang === 'mr' ? dailyStatus.commuter_tip_mr : dailyStatus.commuter_tip_en)
-                : (lang === 'hi' ? dailyStatus.resident_tip_hi : lang === 'mr' ? dailyStatus.resident_tip_mr : dailyStatus.resident_tip_en)}
+                ? lang === 'hi'
+                  ? dailyStatus.commuter_tip_hi
+                  : lang === 'mr'
+                  ? dailyStatus.commuter_tip_mr
+                  : dailyStatus.commuter_tip_en
+                : lang === 'hi'
+                ? dailyStatus.resident_tip_hi
+                : lang === 'mr'
+                ? dailyStatus.resident_tip_mr
+                : dailyStatus.resident_tip_en}
             </div>
           </section>
         )}
@@ -88,7 +179,10 @@ export default function AlertsTab({ s, alerts, shelters, role, lang, region, isD
         {loading && !visible.length ? (
           <div className="space-y-3" aria-busy="true" aria-label="Loading alerts">
             {[0, 1].map((item) => (
-              <div key={item} className="h-64 animate-pulse rounded-3xl border border-white/[0.06] bg-white/[0.035]" />
+              <div
+                key={item}
+                className="h-64 animate-pulse rounded-3xl border border-white/[0.06] bg-white/[0.035]"
+              />
             ))}
           </div>
         ) : visible.length ? (
@@ -130,7 +224,7 @@ export default function AlertsTab({ s, alerts, shelters, role, lang, region, isD
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-28">
-        <section className="rounded-3xl border border-white/[0.08] bg-[#0b1722]/90 p-4 shadow-[0_16px_50px_rgba(0,0,0,.16)] sm:p-5">
+        <section className="rounded-3xl border border-white/[0.08] bg-[#0b1220]/90 p-4 shadow-[0_16px_50px_rgba(0,0,0,.25)] sm:p-5">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-300/[0.1] text-sky-200">
@@ -160,7 +254,9 @@ export default function AlertsTab({ s, alerts, shelters, role, lang, region, isD
                       {SHELTER_MARK[place.type] || '•'}
                     </span>
                     <span className="min-w-0 text-sm font-semibold leading-snug text-slate-100">
-                      {(lang === 'hi' && place.name_hi) || (lang === 'mr' && place.name_mr) || place.name}
+                      {(lang === 'hi' && place.name_hi) ||
+                        (lang === 'mr' && place.name_mr) ||
+                        place.name}
                     </span>
                   </div>
                   {online && place.lat != null && (
@@ -185,9 +281,9 @@ export default function AlertsTab({ s, alerts, shelters, role, lang, region, isD
           )}
         </section>
 
-        <section className="rounded-3xl border border-rose-300/15 bg-rose-400/[0.055] p-4 sm:p-5">
+        <section className="rounded-3xl border border-rose-400/20 bg-gradient-to-br from-rose-500/[0.12] to-[#0b1220] p-4 sm:p-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-300/10 text-rose-200">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-400/15 text-rose-300">
               <Phone size={18} />
             </div>
             <div>
@@ -197,7 +293,7 @@ export default function AlertsTab({ s, alerts, shelters, role, lang, region, isD
           </div>
           <a
             href="tel:112"
-            className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-rose-300 px-4 py-3 text-sm font-extrabold text-[#271019] transition hover:bg-rose-200 active:scale-[.99]"
+            className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-500 to-red-500 px-4 py-3 text-sm font-extrabold text-white shadow-lg transition hover:brightness-110 active:scale-[.99]"
           >
             <Phone size={17} />
             {s.call} 112
@@ -205,5 +301,5 @@ export default function AlertsTab({ s, alerts, shelters, role, lang, region, isD
         </section>
       </aside>
     </div>
-  )
+  );
 }
